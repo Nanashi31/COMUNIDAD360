@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+
+# Los CSV originales y las exportaciones contienen datos personales.
+Docs/*.csv
+output/
+salida/
+*.log
+coverage/
+
+# Archivos locales de credenciales.
+*.pem
+*.key
+railway.json

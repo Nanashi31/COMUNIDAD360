@@ -1,0 +1,31 @@
+{
+  "name": "community360-etl",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "ETL reproducible para COMMUNITY 360",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "preetl": "npm run build",
+    "etl": "node dist/cli.js",
+    "start": "node dist/cli.js",
+    "test": "vitest run"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "csv-parse": "^7.0.3",
+    "dotenv": "^18.0.10",
+    "mongodb": "^7.9.1",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "@types/pg": "^8.23.1",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.1"
+  }
+}

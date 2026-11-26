@@ -9,7 +9,7 @@ const { Pool } = pg;
 async function main(): Promise<void> {
   const databaseUrl = process.env.DATABASE_URL?.trim();
   if (!databaseUrl) throw new Error("Falta la variable de entorno DATABASE_URL");
-  const sqlPath = path.resolve("docs", "fase3_autenticacion.sql");
+  const sqlPath = path.resolve("Docs", "fase3_autenticacion.sql");
   const sql = await readFile(sqlPath, "utf8");
   const pool = new Pool({ connectionString: databaseUrl });
   try {

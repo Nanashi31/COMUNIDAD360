@@ -1,6 +1,6 @@
-# COMMUNITY 360 - ETL
+# COMMUNITY 360
 
-ETL reproducible en Node.js con TypeScript para limpiar el padrón de miembros, validar las interacciones y, sólo cuando se solicita de forma explícita, cargar PostgreSQL antes de MongoDB.
+Sistema en Node.js con TypeScript. Incluye el ETL reproducible de la fase 2, la autenticación de la fase 3, la API REST de la fase 4, las notificaciones WebSocket de la fase 5 y el dashboard analítico de la fase 6.
 
 El modo predeterminado es local: no lee credenciales ni abre conexiones. La carga a Railway se activa únicamente con `--cargar` y no se ejecutó durante el desarrollo.
 
@@ -8,7 +8,8 @@ El modo predeterminado es local: no lee credenciales ni abre conexiones. La carg
 
 - Node.js 20 o posterior.
 - npm.
-- Para el modo de carga: PostgreSQL y MongoDB accesibles desde el equipo o servicio que ejecuta el ETL.
+- PostgreSQL accesible para la autenticación.
+- Para el modo de carga del ETL: PostgreSQL y MongoDB accesibles desde el equipo o servicio que lo ejecuta.
 
 ## Instalación
 
@@ -19,6 +20,167 @@ npm install
 npm run typecheck
 npm test
 ```
+
+## Fase 3: autenticación
+
+La implementación utiliza las tablas `cuenta_acceso`, `rol` y `sesion_autenticacion` en PostgreSQL. Las contraseñas se derivan con `scrypt` y una sal aleatoria; el navegador sólo recibe un token aleatorio en una cookie `HttpOnly` con `SameSite=Strict`. En la base se conserva únicamente el hash SHA-256 del token de sesión.
+
+### 1. Configurar el entorno
+
+Copia `.env.example` como `.env` y configura, como mínimo:
+
+```dotenv
+DATABASE_URL=postgresql://usuario:password@host-publico:5432/railway
+PORT=3000
+AUTH_SESSION_TTL_HOURS=8
+AUTH_COOKIE_SECURE=false
+```
+
+En producción con HTTPS establece `AUTH_COOKIE_SECURE=true`. La URL de PostgreSQL nunca se entrega al frontend.
+
+### 2. Crear las tablas de autenticación
+
+La migración es aditiva e idempotente; no elimina datos existentes:
+
+```powershell
+npm run auth:migrate
+```
+
+El SQL auditable está en `docs/fase3_autenticacion.sql`.
+
+### 3. Crear la cuenta inicial
+
+Agrega temporalmente a `.env` una contraseña única de 16 caracteres o más:
+
+```dotenv
+AUTH_INITIAL_USERNAME=admin
+AUTH_INITIAL_PASSWORD=una-frase-larga-unica-y-segura
+AUTH_INITIAL_ROLE=administrador
+```
+
+Después ejecuta:
+
+```powershell
+npm run auth:create-user
+```
+
+Retira `AUTH_INITIAL_PASSWORD` de `.env` al terminar. El comando no actualiza ni sobrescribe una cuenta existente.
+
+### 4. Iniciar el sistema
+
+```powershell
+npm run server
+```
+
+Abre `http://localhost:3000`. Para desarrollo con recompilación automática puede utilizarse `npm run dev`.
+
+Rutas implementadas:
+
+- `GET /login`: pantalla pública de inicio de sesión.
+- `GET /dashboard`: ruta privada; redirige al login sin una sesión válida.
+- `POST /api/auth/login`: valida credenciales en PostgreSQL y crea la sesión.
+- `GET /api/auth/session`: endpoint REST privado para consultar la sesión actual.
+- `POST /api/auth/logout`: revoca la sesión en PostgreSQL y elimina la cookie.
+- `GET /api/dashboard/resumen`: endpoint REST privado con indicadores obtenidos de las tablas de la fase 2.
+
+El login limita intentos por dirección IP, responde con mensajes genéricos para no revelar cuentas y aplica encabezados CSP, `frame-ancestors`, `nosniff` y política de permisos restrictiva.
+
+## Fase 4: API REST
+
+La API usa la misma sesión privada de la fase 3 y administra la colección `interacciones` de MongoDB. Al iniciar el servidor verifica el índice único por identificador y crea índices para las consultas históricas por fecha y usuario.
+
+Rutas implementadas:
+
+- `GET /api/interacciones`: historial paginado, ordenado de forma descendente por fecha. Acepta `limit` (1 a 100), `offset`, `id_usuario`, `tipo`, `tema`, `desde` y `hasta`.
+- `GET /api/interacciones/{id_interaccion}`: consulta un registro por su identificador.
+- `POST /api/interacciones`: crea un registro y responde `201` con el encabezado `Location`.
+- `PUT /api/interacciones/{id_interaccion}`: reemplaza por completo un registro existente.
+- `DELETE /api/interacciones/{id_interaccion}`: elimina un registro y responde `204` sin cuerpo.
+
+Las operaciones rechazan JSON o parámetros inválidos (`400`), sesiones ausentes (`401`), registros inexistentes (`404`), identificadores duplicados (`409`) y referencias o ubicaciones no autorizadas (`422`). `longitud_texto` se calcula en el servidor y la ubicación sólo se guarda cuando PostgreSQL confirma el consentimiento vigente del miembro.
+
+El contrato OpenAPI está en `postman/specs/community360-openapi.yaml`. La colección generada y sus aserciones están en `postman/collections/COMMUNITY 360 API`.
+
+Para ejecutar el contrato sin tocar las bases de datos ni las credenciales reales, abre dos terminales. En la primera:
+
+```powershell
+npm run api:test-server
+```
+
+En la segunda:
+
+```powershell
+npm run api:contract
+```
+
+El servidor aislado usa memoria, el puerto `3010` y credenciales sintéticas incluidas únicamente para esta prueba local. La suite normal también verifica autenticación, CRUD, paginación, conflictos, referencias y privacidad:
+
+```powershell
+npm run typecheck
+npm test
+npm run build
+```
+
+## Fase 5: WebSockets
+
+El servidor expone `ws://localhost:3000/ws/interacciones` (o `wss://` bajo HTTPS). El upgrade reutiliza la cookie `HttpOnly` de la fase 3, rechaza sesiones inválidas con HTTP `401` y, cuando el navegador envía `Origin`, exige que coincida con el host solicitado.
+
+Después de confirmar cada mutación en MongoDB, el servidor publica uno de estos mensajes JSON:
+
+- `interaccion.creada`: contiene la interacción nueva completa.
+- `interaccion.actualizada`: contiene la versión confirmada después del reemplazo.
+- `interaccion.eliminada`: contiene la última versión eliminada, lo que permitirá descontarla correctamente en los indicadores de la fase 6.
+
+Todos incluyen `occurredAt` en formato ISO 8601 y `data` con la interacción. Al abrirse la conexión se recibe `conexion.lista`. El cliente puede enviar `{"type":"ping"}` y obtiene `pong`; cualquier otro mensaje de aplicación se cierra con código `1008`, porque las altas, modificaciones y eliminaciones deben ejecutarse únicamente mediante REST/Postman.
+
+El dashboard muestra el estado de conexión y una bitácora de los últimos ocho cambios, se reconecta automáticamente y no contiene formularios de mutación. El contrato está en `postman/specs/community360-asyncapi.yaml` y la colección incluye `Tiempo real/Interacciones en tiempo real`.
+
+### Demostración local sin bases reales
+
+Inicia el servidor aislado:
+
+```powershell
+npm run api:test-server
+```
+
+En Postman selecciona el entorno `COMMUNITY 360 local aislado`, ejecuta primero `Autenticacion/Iniciar sesion`, conecta la solicitud WebSocket `Tiempo real/Interacciones en tiempo real` y después ejecuta las solicitudes REST de crear, reemplazar y eliminar. Cada petición debe producir inmediatamente su evento en el canal abierto.
+
+Las pruebas automatizadas verifican autenticación del upgrade, comunicación bidireccional y los tres eventos:
+
+```powershell
+npm test
+```
+
+## Fase 6: dashboard analítico
+
+El dashboard combina dos fuentes reales protegidas:
+
+- PostgreSQL aporta el padrón, miembros activos y miembros en riesgo mediante `GET /api/dashboard/resumen`.
+- MongoDB aporta `GET /api/dashboard/analitica`, que calcula indicadores y series sobre la colección completa de interacciones.
+
+No existen cantidades estáticas en el frontend de producción. La respuesta analítica contiene:
+
+- `interactions`: N, número total de documentos.
+- `members`: cardinalidad del conjunto de `id_usuario`.
+- `reactions`: suma de `reacciones_recibidas`.
+- `averageSentiment`: suma de `sentimiento` dividida entre N, o `null` cuando N = 0.
+- distribución por tipo;
+- distribución de sentimiento: negativo ≤ -0.2, neutral entre -0.2 y 0.2, positivo ≥ 0.2;
+- mapa de calor de 7 días por 4 bloques UTC de seis horas;
+- serie diaria de los 14 días anteriores al dato más reciente.
+
+La interfaz representa estos datos mediante tarjetas, barras, dona, línea temporal y mapa de calor, todos construidos con HTML, CSS y SVG accesible. No depende de servicios de gráficas externos. Al recibir `interaccion.creada`, `interaccion.actualizada` o `interaccion.eliminada`, vuelve a consultar la analítica y redibuja todo sin recargar la página; así las modificaciones y eliminaciones quedan reflejadas en las fórmulas.
+
+### Evidencia recomendada
+
+1. Dashboard recién cargado mostrando indicadores, las cuatro visualizaciones y el estado WebSocket conectado.
+2. Postman con `GET /api/dashboard/analitica` y su respuesta HTTP `200`.
+3. Postman creando una interacción y, en la misma toma o secuencia, el evento `interaccion.creada` y el cambio de indicadores.
+4. Postman reemplazando la interacción y el evento `interaccion.actualizada`.
+5. Postman eliminándola y el evento `interaccion.eliminada`, verificando que los valores regresan al estado anterior.
+6. Consola con `npm test`, `npm run typecheck`, `npm run build` y `npm run api:contract` aprobados.
+
+## Fase 2: ETL
 
 ## Ejecución local
 
@@ -45,7 +207,7 @@ Argumentos disponibles:
 - `--cargar`: activa la carga PostgreSQL -> MongoDB después de limpiar y exportar.
 - `--help`: muestra la ayuda.
 
-El comando compila TypeScript antes de ejecutar. Para correr una compilación existente se puede usar `npm start --` con los mismos argumentos.
+El comando compila TypeScript antes de ejecutar. Para correr una compilación existente se puede usar `node dist/cli.js` con los mismos argumentos.
 
 ## Archivos generados
 
@@ -162,4 +324,6 @@ Recorta las capturas para ocultar contraseñas, cadenas de conexión, tokens y d
 
 - Autorizar y ejecutar la carga real en Railway.
 - Resolver cualquier conflicto o geografía histórica que la verificación reporte.
+- Aplicar `docs/fase3_autenticacion.sql` en la base cloud y crear la primera cuenta autorizada.
+- Publicar el servidor con HTTPS y activar `AUTH_COOKIE_SECURE=true`.
 - Tomar las capturas de nube y redactar con palabras propias el documento PDF final conforme a APA 7.

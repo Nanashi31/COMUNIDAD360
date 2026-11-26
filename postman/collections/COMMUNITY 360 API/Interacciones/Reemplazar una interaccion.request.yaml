@@ -1,0 +1,39 @@
+$kind: http-request
+description: ""
+url: "{{baseUrl}}/api/interacciones/:id_interaccion"
+method: PUT
+headers:
+  Content-Type: application/json
+  Accept: application/json
+pathVariables:
+  - key: id_interaccion
+    value: I9999999
+    disabled: false
+    description: "(Required) "
+body:
+  type: json
+  content: |-
+    {
+      "id_usuario": "U000001",
+      "timestamp": "2026-11-26T12:30:00Z",
+      "canal": "Discord",
+      "tipo": "mensaje",
+      "texto": "Interaccion reemplazada desde Postman",
+      "tema": "videojuegos",
+      "sentimiento": 0.5,
+      "idioma": "es",
+      "dispositivo": "Web",
+      "reacciones_recibidas": 4,
+      "etiquetas": ["postman", "actualizada"]
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Interaccion reemplazada", () => pm.response.to.have.status(200));
+      pm.test("El contenido cambio", () => {
+        pm.expect(pm.response.json().reacciones_recibidas).to.equal(4);
+      });
+settings: {}
+examples: ./.resources/Reemplazar una interaccion.resources/examples
+order: 4000

@@ -1,0 +1,20 @@
+$kind: http-request
+description: ""
+url: "{{baseUrl}}/api/interacciones/:id_interaccion"
+method: DELETE
+headers:
+  Accept: application/json
+pathVariables:
+  - key: id_interaccion
+    value: I9999999
+    disabled: false
+    description: "(Required) "
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Interaccion eliminada", () => pm.response.to.have.status(204));
+      pm.test("La respuesta no tiene cuerpo", () => pm.expect(pm.response.text()).to.equal(""));
+settings: {}
+examples: ./.resources/Eliminar una interaccion.resources/examples
+order: 5000

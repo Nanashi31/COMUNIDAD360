@@ -1,0 +1,414 @@
+import { readFile } from "node:fs/promises";
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
+import path from "node:path";
+import { INTERACTION_ID, parseInteraction, parseInteractionFilters } from "../interactions/validation.js";
+import type { InteractionStore } from "../interactions/store.js";
+import { interactionEvent, type InteractionEventPublisher } from "../realtime/events.js";
+import { verifyPassword } from "./password.js";
+import {
+  SESSION_COOKIE_NAME,
+  createSessionToken,
+  expiredSessionCookie,
+  hashSessionToken,
+  parseCookies,
+  sessionCookie,
+} from "./session.js";
+import type { AuthStore, AuthenticatedUser } from "./store.js";
+
+interface AppOptions {
+  store: AuthStore;
+  interactions: InteractionStore;
+  realtime?: InteractionEventPublisher;
+  sessionTtlHours: number;
+  secureCookie: boolean;
+  publicDir?: string;
+  logger?: Pick<Console, "error">;
+}
+
+interface LoginBody {
+  username: string;
+  password: string;
+}
+
+const SECURITY_HEADERS = {
+  "Content-Security-Policy":
+    "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
+  "Referrer-Policy": "no-referrer",
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "DENY",
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+} as const;
+
+function setSecurityHeaders(response: ServerResponse): void {
+  for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
+    response.setHeader(name, value);
+  }
+}
+
+function json(response: ServerResponse, status: number, body: unknown): void {
+  setSecurityHeaders(response);
+  response.writeHead(status, {
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-store",
+  });
+  response.end(JSON.stringify(body));
+}
+
+function redirect(response: ServerResponse, location: string): void {
+  setSecurityHeaders(response);
+  response.writeHead(303, { Location: location, "Cache-Control": "no-store" });
+  response.end();
+}
+
+async function readJson(request: IncomingMessage): Promise<unknown> {
+  const contentType = request.headers["content-type"]?.split(";", 1)[0];
+  if (contentType !== "application/json") throw new Error("content_type");
+  const chunks: Buffer[] = [];
+  let length = 0;
+  for await (const chunk of request) {
+    const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    length += buffer.length;
+    if (length > 10_000) throw new Error("body_too_large");
+    chunks.push(buffer);
+  }
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+  } catch {
+    throw new Error("invalid_json");
+  }
+}
+
+function loginBody(value: unknown): LoginBody | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const candidate = value as Record<string, unknown>;
+  if (typeof candidate.username !== "string" || typeof candidate.password !== "string") {
+    return null;
+  }
+  const username = candidate.username.trim().toLowerCase();
+  if (!/^[a-z0-9._-]{3,100}$/.test(username)) return null;
+  if (candidate.password.length === 0 || candidate.password.length > 256) return null;
+  return { username, password: candidate.password };
+}
+
+function requestIp(request: IncomingMessage): string {
+  return request.socket.remoteAddress ?? "desconocida";
+}
+
+class LoginRateLimiter {
+  private readonly attempts = new Map<string, { count: number; startedAt: number }>();
+  private readonly windowMs = 15 * 60 * 1000;
+  private readonly limit = 5;
+
+  isBlocked(key: string, now = Date.now()): boolean {
+    const current = this.attempts.get(key);
+    if (!current || now - current.startedAt >= this.windowMs) {
+      if (current) this.attempts.delete(key);
+      return false;
+    }
+    return current.count >= this.limit;
+  }
+
+  fail(key: string, now = Date.now()): void {
+    const current = this.attempts.get(key);
+    if (!current || now - current.startedAt >= this.windowMs) {
+      this.attempts.set(key, { count: 1, startedAt: now });
+    } else {
+      current.count += 1;
+    }
+  }
+
+  reset(key: string): void {
+    this.attempts.delete(key);
+  }
+}
+
+async function authenticatedUser(
+  request: IncomingMessage,
+  store: AuthStore,
+): Promise<AuthenticatedUser | null> {
+  const token = parseCookies(request.headers.cookie).get(SESSION_COOKIE_NAME);
+  if (!token || !/^[A-Za-z0-9_-]{43}$/.test(token)) return null;
+  return store.findSession(hashSessionToken(token));
+}
+
+async function serveFile(
+  response: ServerResponse,
+  filePath: string,
+  contentType: string,
+  noStore = false,
+): Promise<void> {
+  const content = await readFile(filePath);
+  setSecurityHeaders(response);
+  response.writeHead(200, {
+    "Content-Type": contentType,
+    "Cache-Control": noStore ? "no-store" : "public, max-age=300",
+  });
+  response.end(content);
+}
+
+export function createCommunityServer(options: AppOptions): Server {
+  const publicDir = options.publicDir ?? path.resolve(process.cwd(), "public");
+  const logger = options.logger ?? console;
+  const ttlSeconds = options.sessionTtlHours * 60 * 60;
+  const limiter = new LoginRateLimiter();
+  let cleanupCounter = 0;
+
+  return createServer(async (request, response) => {
+    const method = request.method ?? "GET";
+    const url = new URL(request.url ?? "/", "http://localhost");
+    try {
+      if (method === "GET" && url.pathname === "/") {
+        redirect(response, (await authenticatedUser(request, options.store)) ? "/dashboard" : "/login");
+        return;
+      }
+
+      if (method === "GET" && url.pathname === "/login") {
+        if (await authenticatedUser(request, options.store)) {
+          redirect(response, "/dashboard");
+          return;
+        }
+        await serveFile(response, path.join(publicDir, "login.html"), "text/html; charset=utf-8", true);
+        return;
+      }
+
+      if (method === "GET" && url.pathname === "/dashboard") {
+        if (!(await authenticatedUser(request, options.store))) {
+          redirect(response, "/login");
+          return;
+        }
+        await serveFile(
+          response,
+          path.join(publicDir, "dashboard.html"),
+          "text/html; charset=utf-8",
+          true,
+        );
+        return;
+      }
+
+      const assets: Record<string, [string, string]> = {
+        "/assets/styles.css": ["styles.css", "text/css; charset=utf-8"],
+        "/assets/login.js": ["login.js", "text/javascript; charset=utf-8"],
+        "/assets/dashboard.js": ["dashboard.js", "text/javascript; charset=utf-8"],
+      };
+      const asset = assets[url.pathname];
+      if (method === "GET" && asset) {
+        const [file, contentType] = asset;
+        await serveFile(response, path.join(publicDir, file), contentType);
+        return;
+      }
+
+      if (method === "POST" && url.pathname === "/api/auth/login") {
+        const ip = requestIp(request);
+        if (limiter.isBlocked(ip)) {
+          response.setHeader("Retry-After", "900");
+          json(response, 429, { error: "Demasiados intentos. Intenta nuevamente mas tarde." });
+          return;
+        }
+        let body: LoginBody | null = null;
+        try {
+          body = loginBody(await readJson(request));
+        } catch {
+          json(response, 400, { error: "Solicitud JSON invalida." });
+          return;
+        }
+        if (!body) {
+          json(response, 400, { error: "Usuario o contrasena con formato invalido." });
+          return;
+        }
+        const account = await options.store.findAccount(body.username);
+        const valid = account?.active && (await verifyPassword(body.password, account.passwordHash));
+        if (!account || !valid) {
+          limiter.fail(ip);
+          json(response, 401, { error: "Credenciales invalidas." });
+          return;
+        }
+        const token = createSessionToken();
+        const expiresAt = new Date(Date.now() + ttlSeconds * 1000);
+        await options.store.createSession(hashSessionToken(token), account.id, expiresAt);
+        await options.store.recordSuccessfulLogin(account.id);
+        limiter.reset(ip);
+        cleanupCounter += 1;
+        if (cleanupCounter % 20 === 0) void options.store.deleteExpiredSessions().catch(() => undefined);
+        response.setHeader(
+          "Set-Cookie",
+          sessionCookie(token, { secure: options.secureCookie, maxAgeSeconds: ttlSeconds }),
+        );
+        json(response, 200, {
+          user: { username: account.username, role: account.role },
+        });
+        return;
+      }
+
+      if (method === "POST" && url.pathname === "/api/auth/logout") {
+        const token = parseCookies(request.headers.cookie).get(SESSION_COOKIE_NAME);
+        if (token && /^[A-Za-z0-9_-]{43}$/.test(token)) {
+          await options.store.revokeSession(hashSessionToken(token));
+        }
+        response.setHeader("Set-Cookie", expiredSessionCookie(options.secureCookie));
+        setSecurityHeaders(response);
+        response.writeHead(204, { "Cache-Control": "no-store" });
+        response.end();
+        return;
+      }
+
+      if (method === "GET" && url.pathname === "/api/auth/session") {
+        const user = await authenticatedUser(request, options.store);
+        if (!user) {
+          json(response, 401, { error: "Autenticacion requerida." });
+          return;
+        }
+        json(response, 200, { user: { username: user.username, role: user.role } });
+        return;
+      }
+
+      if (url.pathname === "/api/interacciones") {
+        if (!(await authenticatedUser(request, options.store))) {
+          json(response, 401, { error: "Autenticacion requerida." });
+          return;
+        }
+        if (method === "GET") {
+          const filters = parseInteractionFilters(url.searchParams);
+          if (!filters) {
+            json(response, 400, { error: "Parametros de consulta invalidos." });
+            return;
+          }
+          const page = await options.interactions.list(filters);
+          json(response, 200, {
+            data: page.data,
+            pagination: { limit: filters.limit, offset: filters.offset, total: page.total },
+          });
+          return;
+        }
+        if (method === "POST") {
+          let body: unknown;
+          try {
+            body = await readJson(request);
+          } catch {
+            json(response, 400, { error: "Solicitud JSON invalida." });
+            return;
+          }
+          const interaction = parseInteraction(body);
+          if (!interaction) {
+            json(response, 400, { error: "Los datos de la interaccion son invalidos." });
+            return;
+          }
+          const consent = await options.store.findMemberConsent(interaction.id_usuario);
+          if (consent === null) {
+            json(response, 422, { error: "El usuario indicado no existe." });
+            return;
+          }
+          if (interaction.ubicacion && !consent) {
+            json(response, 422, { error: "El usuario no autorizo almacenar su ubicacion." });
+            return;
+          }
+          if (!(await options.interactions.create(interaction))) {
+            json(response, 409, { error: "Ya existe una interaccion con ese identificador." });
+            return;
+          }
+          options.realtime?.publish(interactionEvent("interaccion.creada", interaction));
+          response.setHeader("Location", `/api/interacciones/${interaction.id_interaccion}`);
+          json(response, 201, interaction);
+          return;
+        }
+        response.setHeader("Allow", "GET, POST");
+        json(response, 405, { error: "Metodo no permitido." });
+        return;
+      }
+
+      const interactionMatch = /^\/api\/interacciones\/([^/]+)$/.exec(url.pathname);
+      if (interactionMatch) {
+        if (!(await authenticatedUser(request, options.store))) {
+          json(response, 401, { error: "Autenticacion requerida." });
+          return;
+        }
+        const id = interactionMatch[1];
+        if (!id || !INTERACTION_ID.test(id)) {
+          json(response, 400, { error: "Identificador de interaccion invalido." });
+          return;
+        }
+        if (method === "GET") {
+          const interaction = await options.interactions.findById(id);
+          if (!interaction) {
+            json(response, 404, { error: "Interaccion no encontrada." });
+            return;
+          }
+          json(response, 200, interaction);
+          return;
+        }
+        if (method === "PUT") {
+          let body: unknown;
+          try {
+            body = await readJson(request);
+          } catch {
+            json(response, 400, { error: "Solicitud JSON invalida." });
+            return;
+          }
+          const interaction = parseInteraction(body, id);
+          if (!interaction) {
+            json(response, 400, { error: "Los datos de la interaccion son invalidos." });
+            return;
+          }
+          const consent = await options.store.findMemberConsent(interaction.id_usuario);
+          if (consent === null) {
+            json(response, 422, { error: "El usuario indicado no existe." });
+            return;
+          }
+          if (interaction.ubicacion && !consent) {
+            json(response, 422, { error: "El usuario no autorizo almacenar su ubicacion." });
+            return;
+          }
+          const replaced = await options.interactions.replace(id, interaction);
+          if (!replaced) {
+            json(response, 404, { error: "Interaccion no encontrada." });
+            return;
+          }
+          options.realtime?.publish(interactionEvent("interaccion.actualizada", replaced));
+          json(response, 200, replaced);
+          return;
+        }
+        if (method === "DELETE") {
+          const existing = await options.interactions.findById(id);
+          if (!existing || !(await options.interactions.delete(id))) {
+            json(response, 404, { error: "Interaccion no encontrada." });
+            return;
+          }
+          options.realtime?.publish(interactionEvent("interaccion.eliminada", existing));
+          setSecurityHeaders(response);
+          response.writeHead(204, { "Cache-Control": "no-store" });
+          response.end();
+          return;
+        }
+        response.setHeader("Allow", "GET, PUT, DELETE");
+        json(response, 405, { error: "Metodo no permitido." });
+        return;
+      }
+
+      if (method === "GET" && url.pathname === "/api/dashboard/resumen") {
+        if (!(await authenticatedUser(request, options.store))) {
+          json(response, 401, { error: "Autenticacion requerida." });
+          return;
+        }
+        json(response, 200, await options.store.getDashboardSummary());
+        return;
+      }
+
+      if (method === "GET" && url.pathname === "/api/dashboard/analitica") {
+        if (!(await authenticatedUser(request, options.store))) {
+          json(response, 401, { error: "Autenticacion requerida." });
+          return;
+        }
+        json(response, 200, await options.interactions.analytics());
+        return;
+      }
+
+      json(response, 404, { error: "Ruta no encontrada." });
+    } catch (error) {
+      logger.error("Error al atender la solicitud", error);
+      if (!response.headersSent) {
+        json(response, 503, { error: "Servicio temporalmente no disponible." });
+      } else {
+        response.end();
+      }
+    }
+  });
+}

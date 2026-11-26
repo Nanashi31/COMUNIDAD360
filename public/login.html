@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>Iniciar sesión | COMMUNITY 360</title>
+    <link rel="stylesheet" href="/assets/styles.css" />
+    <script src="/assets/login.js" defer></script>
+  </head>
+  <body class="auth-page">
+    <main class="auth-layout">
+      <section class="brand-panel" aria-labelledby="brand-title">
+        <p class="eyebrow">Panel de análisis comunitario</p>
+        <h1 id="brand-title">COMMUNITY <span>360</span></h1>
+        <p class="brand-copy">
+          Datos confiables para entender la participación, anticipar riesgos y tomar mejores
+          decisiones.
+        </p>
+        <div class="privacy-note">
+          <span aria-hidden="true">◆</span>
+          <p>Acceso privado. La información geográfica respeta el consentimiento de cada miembro.</p>
+        </div>
+      </section>
+
+      <section class="login-panel" aria-labelledby="login-title">
+        <div class="login-card">
+          <p class="eyebrow">Área autorizada</p>
+          <h2 id="login-title">Bienvenido de nuevo</h2>
+          <p class="muted">Ingresa tus credenciales para abrir el dashboard.</p>
+
+          <form id="login-form" novalidate>
+            <label for="username">Usuario</label>
+            <input
+              id="username"
+              name="username"
+              type="text"
+              autocomplete="username"
+              minlength="3"
+              maxlength="100"
+              required
+              autofocus
+            />
+
+            <label for="password">Contraseña</label>
+            <input
+              id="password"
+              name="password"
+              type="password"
+              autocomplete="current-password"
+              maxlength="256"
+              required
+            />
+
+            <p id="form-error" class="form-error" role="alert" aria-live="polite"></p>
+            <button id="submit-button" type="submit">Iniciar sesión</button>
+          </form>
+          <p class="security-copy">La sesión se guarda en una cookie segura y no expone credenciales al navegador.</p>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

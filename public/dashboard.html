@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>Dashboard | COMMUNITY 360</title>
+    <link rel="stylesheet" href="/assets/styles.css" />
+    <script src="/assets/dashboard.js" defer></script>
+  </head>
+  <body class="dashboard-page">
+    <header class="topbar">
+      <a class="wordmark" href="/dashboard" aria-label="COMMUNITY 360, inicio">
+        COMMUNITY <span>360</span>
+      </a>
+      <div class="account-menu">
+        <div>
+          <strong id="account-name">Cargando…</strong>
+          <span id="account-role"></span>
+        </div>
+        <button id="logout-button" class="button-secondary" type="button">Cerrar sesión</button>
+      </div>
+    </header>
+
+    <main class="dashboard-shell">
+      <section class="hero-row">
+        <div>
+          <p class="eyebrow">Fase 6 · Analítica viva</p>
+          <h1>Pulso de la comunidad</h1>
+          <p class="muted">Histórico desde MongoDB y cambios en vivo mediante WebSockets.</p>
+          <p id="member-context" class="member-context">Cargando padrón de miembros…</p>
+        </div>
+        <span id="realtime-status" class="status-pill" data-state="connecting" aria-live="polite">
+          <i></i><span id="realtime-status-copy">Conectando en tiempo real…</span>
+        </span>
+      </section>
+
+      <p id="dashboard-error" class="form-error" role="alert" aria-live="polite"></p>
+
+      <section class="metric-grid" aria-label="Indicadores de interacciones">
+        <article class="metric-card">
+          <span>Interacciones</span>
+          <strong id="metric-interactions">—</strong>
+          <small>N = total de registros</small>
+        </article>
+        <article class="metric-card">
+          <span>Participantes</span>
+          <strong id="metric-participants">—</strong>
+          <small>Usuarios únicos</small>
+        </article>
+        <article class="metric-card">
+          <span>Reacciones recibidas</span>
+          <strong id="metric-reactions">—</strong>
+          <small>Suma acumulada</small>
+        </article>
+        <article id="sentiment-card" class="metric-card">
+          <span>Sentimiento medio</span>
+          <strong id="metric-sentiment">—</strong>
+          <small>Σ sentimiento / N</small>
+        </article>
+      </section>
+
+      <p id="analytics-updated" class="analytics-updated" aria-live="polite"></p>
+
+      <section class="chart-grid" aria-label="Visualizaciones históricas">
+        <article class="chart-card">
+          <header class="chart-header">
+            <div>
+              <p class="eyebrow">Distribución</p>
+              <h2>Interacciones por tipo</h2>
+            </div>
+            <span>Histórico completo</span>
+          </header>
+          <div id="type-chart" class="bar-chart" role="img" aria-label="Gráfica de barras por tipo de interacción"></div>
+        </article>
+
+        <article class="chart-card">
+          <header class="chart-header">
+            <div>
+              <p class="eyebrow">Percepción</p>
+              <h2>Balance de sentimiento</h2>
+            </div>
+            <span>Umbral ±0.2</span>
+          </header>
+          <div class="donut-layout">
+            <div id="sentiment-donut" class="donut" role="img" aria-label="Gráfica de dona del sentimiento">
+              <div><strong id="donut-total">—</strong><span>registros</span></div>
+            </div>
+            <ul id="sentiment-legend" class="chart-legend"></ul>
+          </div>
+        </article>
+
+        <article class="chart-card chart-wide">
+          <header class="chart-header">
+            <div>
+              <p class="eyebrow">Tendencia</p>
+              <h2>Actividad de los últimos 14 días</h2>
+            </div>
+            <span>Ventana respecto al dato más reciente</span>
+          </header>
+          <div id="timeline-chart" class="timeline-chart" role="img" aria-label="Serie de actividad diaria"></div>
+        </article>
+
+        <article class="chart-card chart-wide">
+          <header class="chart-header">
+            <div>
+              <p class="eyebrow">Mapa de calor</p>
+              <h2>Ritmo semanal por horario</h2>
+            </div>
+            <span>Hora UTC · bloques de 6 h</span>
+          </header>
+          <div id="heatmap-chart" class="heatmap" role="img" aria-label="Mapa de calor por día y bloque horario"></div>
+        </article>
+      </section>
+
+      <section class="realtime-card" aria-labelledby="realtime-title">
+        <div>
+          <p class="eyebrow">WebSocket</p>
+          <h2 id="realtime-title">Cambios recientes</h2>
+          <p class="muted">Cada evento vuelve a calcular indicadores y gráficas sin recargar.</p>
+        </div>
+        <ol id="realtime-feed" class="realtime-feed" aria-live="polite">
+          <li class="realtime-empty">Esperando cambios en las interacciones…</li>
+        </ol>
+      </section>
+
+      <details class="formula-card">
+        <summary>Definición matemática de los indicadores</summary>
+        <div>
+          <p><strong>Interacciones:</strong> N = número total de documentos válidos.</p>
+          <p><strong>Participantes:</strong> cardinalidad del conjunto de <code>id_usuario</code>.</p>
+          <p><strong>Reacciones:</strong> R = Σ <code>reacciones_recibidas</code>.</p>
+          <p><strong>Sentimiento medio:</strong> S̄ = Σ sentimiento / N; sin valor cuando N = 0.</p>
+          <p><strong>Bandas:</strong> negativo ≤ -0.2; neutral entre -0.2 y 0.2; positivo ≥ 0.2.</p>
+        </div>
+      </details>
+    </main>
+  </body>
+</html>

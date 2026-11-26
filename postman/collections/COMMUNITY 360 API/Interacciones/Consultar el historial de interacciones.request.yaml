@@ -1,0 +1,26 @@
+$kind: http-request
+description: ""
+url: '{{baseUrl}}/api/interacciones?limit=25&offset=0'
+method: GET
+headers:
+  Accept: application/json
+queryParams:
+  - key: limit
+    value: "25"
+    disabled: false
+  - key: offset
+    value: "0"
+    disabled: false
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Listado historico disponible", () => pm.response.to.have.status(200));
+      pm.test("Incluye paginacion", () => {
+        const body = pm.response.json();
+        pm.expect(body.data).to.be.an("array");
+        pm.expect(body.pagination).to.include({ limit: 25, offset: 0 });
+      });
+settings: {}
+examples: ./.resources/Consultar el historial de interacciones.resources/examples
+order: 1000

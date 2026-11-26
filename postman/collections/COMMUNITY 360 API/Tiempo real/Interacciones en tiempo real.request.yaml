@@ -1,0 +1,7 @@
+$kind: websocket-request
+url: '{{wsBaseUrl}}/ws/interacciones'
+order: 1000
+settings:
+  handshakeTimeout: 10000
+  retryCount: 0
+  strictSSL: true

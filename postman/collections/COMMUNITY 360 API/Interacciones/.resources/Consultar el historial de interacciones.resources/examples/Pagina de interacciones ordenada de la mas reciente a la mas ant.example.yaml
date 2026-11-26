@@ -1,0 +1,97 @@
+$kind: http-example
+name: Pagina de interacciones ordenada de la mas reciente a la mas antigua.
+request:
+  url: "{{baseUrl}}/api/interacciones?limit=25&offset=0&id_usuario=U571472&tipo=<string>&tema=<string>&desde=1979-05-25T19:07:12.387Z&hasta=1979-05-25T19:07:12.387Z"
+  method: GET
+  headers:
+    - key: community360_session
+      value: <API Key>
+      description: "Added as a part of security scheme: apikey"
+    - key: Accept
+      value: application/json
+  queryParams:
+    limit: "25"
+    offset: "0"
+    id_usuario: U571472
+    tipo: <string>
+    tema: <string>
+    desde: 1979-05-25T19:07:12.387Z
+    hasta: 1979-05-25T19:07:12.387Z
+  body:
+    type: text
+    content: ""
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "data": [
+          {
+            "canal": "st",
+            "dispositivo": "Escritorio",
+            "etiquetas": [
+              "string",
+              "stri"
+            ],
+            "id_interaccion": "I1066381",
+            "id_usuario": "U623110",
+            "idioma": "es",
+            "longitud_texto": 94,
+            "reacciones_recibidas": 6119,
+            "sentimiento": 0.3461532648652792,
+            "tema": "<string>",
+            "texto": "string",
+            "timestamp": "1970-12-25T14:09:53.303Z",
+            "tipo": "<string>",
+            "ubicacion": {
+              "pais": {
+                "value": "<Error: Too many levels of nesting to fake this schema>"
+              },
+              "estado": {
+                "value": "<Error: Too many levels of nesting to fake this schema>"
+              },
+              "ciudad": {
+                "value": "<Error: Too many levels of nesting to fake this schema>"
+              }
+            }
+          },
+          {
+            "canal": "string",
+            "dispositivo": "iOS",
+            "etiquetas": [
+              "string"
+            ],
+            "id_interaccion": "I8771322",
+            "id_usuario": "U736865",
+            "idioma": "es",
+            "longitud_texto": 5208,
+            "reacciones_recibidas": 1133,
+            "sentimiento": 0.9052758640609682,
+            "tema": "<string>",
+            "texto": "string",
+            "timestamp": "2004-11-15T23:22:46.784Z",
+            "tipo": "<string>",
+            "ubicacion": {
+              "pais": {
+                "value": "<Error: Too many levels of nesting to fake this schema>"
+              },
+              "estado": {
+                "value": "<Error: Too many levels of nesting to fake this schema>"
+              },
+              "ciudad": {
+                "value": "<Error: Too many levels of nesting to fake this schema>"
+              }
+            }
+          }
+        ],
+        "pagination": {
+          "limit": 279,
+          "offset": 6309,
+          "total": 2706
+        }
+      }
+order: 1000

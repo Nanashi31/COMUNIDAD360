@@ -1,0 +1,204 @@
+asyncapi: 3.0.0
+info:
+  title: COMMUNITY 360 WebSocket API
+  version: 5.0.0
+  description: >-
+    Canal autenticado que notifica cambios confirmados en las interacciones.
+    Las mutaciones se realizan exclusivamente mediante la API REST.
+servers:
+  local:
+    host: localhost:3000
+    pathname: /ws/interacciones
+    protocol: ws
+    description: Desarrollo local
+    security:
+      - $ref: '#/components/securitySchemes/cookieAuth'
+channels:
+  interacciones:
+    address: /ws/interacciones
+    messages:
+      conexionLista:
+        $ref: '#/components/messages/ConexionLista'
+      interaccionCreada:
+        $ref: '#/components/messages/InteraccionCreada'
+      interaccionActualizada:
+        $ref: '#/components/messages/InteraccionActualizada'
+      interaccionEliminada:
+        $ref: '#/components/messages/InteraccionEliminada'
+      ping:
+        $ref: '#/components/messages/Ping'
+      pong:
+        $ref: '#/components/messages/Pong'
+operations:
+  recibirEventos:
+    action: receive
+    channel:
+      $ref: '#/channels/interacciones'
+    messages:
+      - $ref: '#/channels/interacciones/messages/conexionLista'
+      - $ref: '#/channels/interacciones/messages/interaccionCreada'
+      - $ref: '#/channels/interacciones/messages/interaccionActualizada'
+      - $ref: '#/channels/interacciones/messages/interaccionEliminada'
+      - $ref: '#/channels/interacciones/messages/pong'
+  enviarControl:
+    action: send
+    channel:
+      $ref: '#/channels/interacciones'
+    messages:
+      - $ref: '#/channels/interacciones/messages/ping'
+components:
+  securitySchemes:
+    cookieAuth:
+      type: httpApiKey
+      in: cookie
+      name: c360_session
+      description: Cookie HttpOnly obtenida mediante POST /api/auth/login.
+  messages:
+    ConexionLista:
+      name: conexion.lista
+      payload:
+        $ref: '#/components/schemas/EventoConexion'
+    InteraccionCreada:
+      name: interaccion.creada
+      payload:
+        $ref: '#/components/schemas/EventoInteraccionCreada'
+    InteraccionActualizada:
+      name: interaccion.actualizada
+      payload:
+        $ref: '#/components/schemas/EventoInteraccionActualizada'
+    InteraccionEliminada:
+      name: interaccion.eliminada
+      payload:
+        $ref: '#/components/schemas/EventoInteraccionEliminada'
+    Ping:
+      name: ping
+      payload:
+        $ref: '#/components/schemas/Ping'
+    Pong:
+      name: pong
+      payload:
+        $ref: '#/components/schemas/Pong'
+  schemas:
+    EventoBase:
+      type: object
+      required: [type, occurredAt]
+      properties:
+        type:
+          type: string
+        occurredAt:
+          type: string
+          format: date-time
+    EventoConexion:
+      allOf:
+        - $ref: '#/components/schemas/EventoBase'
+        - type: object
+          required: [type]
+          properties:
+            type:
+              const: conexion.lista
+    EventoInteraccionCreada:
+      allOf:
+        - $ref: '#/components/schemas/EventoBase'
+        - type: object
+          required: [type, data]
+          properties:
+            type:
+              const: interaccion.creada
+            data:
+              $ref: '#/components/schemas/Interaccion'
+    EventoInteraccionActualizada:
+      allOf:
+        - $ref: '#/components/schemas/EventoBase'
+        - type: object
+          required: [type, data]
+          properties:
+            type:
+              const: interaccion.actualizada
+            data:
+              $ref: '#/components/schemas/Interaccion'
+    EventoInteraccionEliminada:
+      allOf:
+        - $ref: '#/components/schemas/EventoBase'
+        - type: object
+          required: [type, data]
+          properties:
+            type:
+              const: interaccion.eliminada
+            data:
+              $ref: '#/components/schemas/Interaccion'
+    Ping:
+      type: object
+      additionalProperties: false
+      required: [type]
+      properties:
+        type:
+          const: ping
+    Pong:
+      allOf:
+        - $ref: '#/components/schemas/EventoBase'
+        - type: object
+          required: [type]
+          properties:
+            type:
+              const: pong
+    Interaccion:
+      type: object
+      required:
+        - id_interaccion
+        - id_usuario
+        - timestamp
+        - canal
+        - tipo
+        - texto
+        - tema
+        - sentimiento
+        - idioma
+        - dispositivo
+        - longitud_texto
+        - reacciones_recibidas
+        - etiquetas
+      properties:
+        id_interaccion:
+          type: string
+          pattern: '^I[0-9]{7}$'
+        id_usuario:
+          type: string
+          pattern: '^U[0-9]{6}$'
+        timestamp:
+          type: string
+          format: date-time
+        canal:
+          type: string
+        tipo:
+          type: string
+        texto:
+          type: [string, 'null']
+        tema:
+          type: string
+        sentimiento:
+          type: number
+          minimum: -1
+          maximum: 1
+        idioma:
+          type: string
+        dispositivo:
+          type: string
+        longitud_texto:
+          type: integer
+          minimum: 0
+        reacciones_recibidas:
+          type: integer
+          minimum: 0
+        etiquetas:
+          type: array
+          items:
+            type: string
+        ubicacion:
+          type: object
+          properties:
+            pais:
+              type: string
+            estado:
+              type: string
+            ciudad:
+              type: string

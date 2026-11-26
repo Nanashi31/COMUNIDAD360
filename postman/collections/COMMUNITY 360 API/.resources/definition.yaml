@@ -1,0 +1,7 @@
+$kind: collection
+description: API REST autenticada para consultar el historial y administrar las interacciones de la comunidad. La cookie de sesion se obtiene mediante POST /api/auth/login.
+variables:
+  baseUrl: http://localhost:3000
+  wsBaseUrl: ws://localhost:3000
+  username: admin
+  password: Postman-fase4-segura

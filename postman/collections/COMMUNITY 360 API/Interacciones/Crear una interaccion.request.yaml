@@ -1,0 +1,35 @@
+$kind: http-request
+description: ""
+url: "{{baseUrl}}/api/interacciones"
+method: POST
+headers:
+  Content-Type: application/json
+  Accept: application/json
+body:
+  type: json
+  content: |-
+    {
+      "canal": "Discord",
+      "dispositivo": "Web",
+      "etiquetas": ["postman", "fase4"],
+      "id_interaccion": "I9999999",
+      "id_usuario": "U000001",
+      "idioma": "es",
+      "reacciones_recibidas": 2,
+      "sentimiento": 0.75,
+      "tema": "videojuegos",
+      "texto": "Interaccion creada desde Postman",
+      "timestamp": "2026-11-26T12:00:00Z",
+      "tipo": "mensaje"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Interaccion creada", () => pm.response.to.have.status(201));
+      pm.test("Location identifica el recurso", () => {
+        pm.expect(pm.response.headers.get("Location")).to.equal("/api/interacciones/I9999999");
+      });
+settings: {}
+examples: ./.resources/Crear una interaccion.resources/examples
+order: 2000

@@ -1,0 +1,19 @@
+$kind: http-request
+method: GET
+url: '{{baseUrl}}/api/dashboard/analitica'
+order: 1000
+headers:
+  Accept: application/json
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Analitica disponible", () => pm.response.to.have.status(200));
+      pm.test("Indicadores y visualizaciones completos", () => {
+        const body = pm.response.json();
+        pm.expect(body.totals.interactions).to.be.a("number");
+        pm.expect(body.byType).to.be.an("array");
+        pm.expect(body.bySentiment).to.be.an("array");
+        pm.expect(body.heatmap).to.have.length(28);
+        pm.expect(body.timeline).to.be.an("array");
+      });

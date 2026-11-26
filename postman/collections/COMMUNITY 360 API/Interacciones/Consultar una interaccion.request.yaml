@@ -1,0 +1,22 @@
+$kind: http-request
+description: ""
+url: "{{baseUrl}}/api/interacciones/:id_interaccion"
+method: GET
+headers:
+  Accept: application/json
+pathVariables:
+  - key: id_interaccion
+    value: I9999999
+    disabled: false
+    description: "(Required) "
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Interaccion consultada", () => pm.response.to.have.status(200));
+      pm.test("El identificador coincide", () => {
+        pm.expect(pm.response.json().id_interaccion).to.equal("I9999999");
+      });
+settings: {}
+examples: ./.resources/Consultar una interaccion.resources/examples
+order: 3000

@@ -1,0 +1,26 @@
+$kind: http-example
+name: Interaccion eliminada; no devuelve contenido.
+request:
+  url: "{{baseUrl}}/api/interacciones/:id_interaccion"
+  method: DELETE
+  headers:
+    - key: community360_session
+      value: <API Key>
+      description: "Added as a part of security scheme: apikey"
+  pathVariables:
+    - key: id_interaccion
+      value: I7909932
+      disabled: false
+      description: "(Required) "
+  body:
+    type: text
+    content: ""
+response:
+  statusCode: 204
+  statusText: No Content
+  headers:
+    Content-Type: text/plain
+  body:
+    type: text
+    content: ""
+order: 1000

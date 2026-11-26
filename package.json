@@ -3,13 +3,23 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "ETL reproducible para COMMUNITY 360",
+  "description": "ETL, API REST y WebSockets para COMMUNITY 360",
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "preetl": "npm run build",
     "etl": "node dist/cli.js",
-    "start": "node dist/cli.js",
+    "preserver": "npm run build",
+    "server": "node dist/server.js",
+    "dev": "tsx watch src/server.ts",
+    "preauth:migrate": "npm run build",
+    "auth:migrate": "node dist/auth/migrate.js",
+    "preauth:create-user": "npm run build",
+    "auth:create-user": "node dist/auth/create-user.js",
+    "start": "node dist/server.js",
+    "preapi:test-server": "npm run build",
+    "api:test-server": "node scripts/postman-test-server.mjs",
+    "api:contract": "postman collection run \"postman/collections/COMMUNITY 360 API\" -e postman/environments/community360-local.environment.yaml --no-report-events",
     "test": "vitest run"
   },
   "engines": {
@@ -19,11 +29,13 @@
     "csv-parse": "^7.0.3",
     "dotenv": "^18.0.10",
     "mongodb": "^7.9.1",
-    "pg": "^8.23.1"
+    "pg": "^8.23.1",
+    "ws": "^8.23.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",
     "@types/pg": "^8.23.1",
+    "@types/ws": "^8.18.2",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vitest": "^5.1.1"

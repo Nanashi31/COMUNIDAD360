@@ -1,0 +1,51 @@
+$kind: http-example
+name: Interaccion encontrada.
+request:
+  url: "{{baseUrl}}/api/interacciones/:id_interaccion"
+  method: GET
+  headers:
+    - key: community360_session
+      value: <API Key>
+      description: "Added as a part of security scheme: apikey"
+    - key: Accept
+      value: application/json
+  pathVariables:
+    - key: id_interaccion
+      value: I7909932
+      disabled: false
+      description: "(Required) "
+  body:
+    type: text
+    content: ""
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "canal": "string",
+        "dispositivo": "Web",
+        "etiquetas": [
+          "string",
+          "st"
+        ],
+        "id_interaccion": "I9521717",
+        "id_usuario": "U222983",
+        "idioma": "es",
+        "longitud_texto": 4412,
+        "reacciones_recibidas": 8432,
+        "sentimiento": 0.7615315308794379,
+        "tema": "<string>",
+        "texto": "string",
+        "timestamp": "1978-04-27T07:27:00.271Z",
+        "tipo": "<string>",
+        "ubicacion": {
+          "pais": "string",
+          "estado": "string",
+          "ciudad": "string"
+        }
+      }
+order: 1000

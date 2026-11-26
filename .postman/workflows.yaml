@@ -1,0 +1,6 @@
+workflows:
+  syncSpecToCollection:
+    - spec: ../postman/specs/community360-openapi.yaml
+      collection: ../postman/collections/COMMUNITY 360 API
+      options:
+        folderStrategy: Tags

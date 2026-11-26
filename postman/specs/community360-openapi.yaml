@@ -1,0 +1,436 @@
+openapi: 3.0.3
+info:
+  title: COMMUNITY 360 API
+  version: 6.0.0
+  description: >-
+    API REST autenticada para consultar el historial, administrar las
+    interacciones y alimentar el dashboard analitico. La cookie de sesion se
+    obtiene mediante POST /api/auth/login.
+servers:
+  - url: http://localhost:3000
+    description: Desarrollo local
+tags:
+  - name: Interacciones
+  - name: Dashboard
+security:
+  - cookieAuth: []
+paths:
+  /api/interacciones:
+    get:
+      tags: [Interacciones]
+      summary: Consultar el historial de interacciones
+      operationId: listarInteracciones
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Offset'
+        - name: id_usuario
+          in: query
+          schema:
+            type: string
+            pattern: '^U[0-9]{6}$'
+        - name: tipo
+          in: query
+          schema:
+            $ref: '#/components/schemas/TipoInteraccion'
+        - name: tema
+          in: query
+          schema:
+            $ref: '#/components/schemas/TemaInteraccion'
+        - name: desde
+          in: query
+          description: Fecha y hora inicial inclusiva en formato ISO 8601.
+          schema:
+            type: string
+            format: date-time
+        - name: hasta
+          in: query
+          description: Fecha y hora final inclusiva en formato ISO 8601.
+          schema:
+            type: string
+            format: date-time
+      responses:
+        '200':
+          description: Pagina de interacciones ordenada de la mas reciente a la mas antigua.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListaInteracciones'
+        '400':
+          $ref: '#/components/responses/SolicitudInvalida'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+    post:
+      tags: [Interacciones]
+      summary: Crear una interaccion
+      operationId: crearInteraccion
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InteraccionCrear'
+      responses:
+        '201':
+          description: Interaccion creada.
+          headers:
+            Location:
+              description: Ruta del recurso creado.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Interaccion'
+        '400':
+          $ref: '#/components/responses/SolicitudInvalida'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '409':
+          description: Ya existe una interaccion con el identificador enviado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: El usuario no existe o la ubicacion no esta autorizada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/interacciones/{id_interaccion}:
+    parameters:
+      - $ref: '#/components/parameters/IdInteraccion'
+    get:
+      tags: [Interacciones]
+      summary: Consultar una interaccion
+      operationId: obtenerInteraccion
+      responses:
+        '200':
+          description: Interaccion encontrada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Interaccion'
+        '400':
+          $ref: '#/components/responses/SolicitudInvalida'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '404':
+          $ref: '#/components/responses/NoEncontrada'
+    put:
+      tags: [Interacciones]
+      summary: Reemplazar una interaccion
+      operationId: reemplazarInteraccion
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InteraccionReemplazar'
+      responses:
+        '200':
+          description: Interaccion reemplazada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Interaccion'
+        '400':
+          $ref: '#/components/responses/SolicitudInvalida'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '404':
+          $ref: '#/components/responses/NoEncontrada'
+        '422':
+          description: El usuario no existe o la ubicacion no esta autorizada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      tags: [Interacciones]
+      summary: Eliminar una interaccion
+      operationId: eliminarInteraccion
+      responses:
+        '204':
+          description: Interaccion eliminada; no devuelve contenido.
+        '400':
+          $ref: '#/components/responses/SolicitudInvalida'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '404':
+          $ref: '#/components/responses/NoEncontrada'
+  /api/dashboard/analitica:
+    get:
+      tags: [Dashboard]
+      summary: Consultar indicadores y series historicas
+      operationId: obtenerAnaliticaDashboard
+      responses:
+        '200':
+          description: Agregaciones calculadas a partir de las interacciones almacenadas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnaliticaDashboard'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: c360_session
+  parameters:
+    IdInteraccion:
+      name: id_interaccion
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: '^I[0-9]{7}$'
+    Limit:
+      name: limit
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 25
+    Offset:
+      name: offset
+      in: query
+      schema:
+        type: integer
+        minimum: 0
+        default: 0
+  responses:
+    SolicitudInvalida:
+      description: Parametros, JSON o campos invalidos.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NoAutenticado:
+      description: Se requiere una sesion valida.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NoEncontrada:
+      description: La interaccion no existe.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    TipoInteraccion:
+      type: string
+      enum: [mensaje, comentario, reaccion, respuesta_encuesta, rsvp_evento]
+    TemaInteraccion:
+      type: string
+      enum:
+        - arte_comisiones
+        - reglas_moderacion
+        - eventos_convenciones
+        - videojuegos
+        - memes_humor
+        - fursuits
+        - seguridad_privacidad
+        - musica
+    Ubicacion:
+      type: object
+      additionalProperties: false
+      required: [pais, estado, ciudad]
+      properties:
+        pais:
+          type: string
+          minLength: 1
+          maxLength: 100
+        estado:
+          type: string
+          minLength: 1
+          maxLength: 100
+        ciudad:
+          type: string
+          minLength: 1
+          maxLength: 100
+    InteraccionBase:
+      type: object
+      additionalProperties: false
+      required:
+        - id_usuario
+        - timestamp
+        - canal
+        - tipo
+        - texto
+        - tema
+        - sentimiento
+        - idioma
+        - dispositivo
+        - reacciones_recibidas
+        - etiquetas
+      properties:
+        id_usuario:
+          type: string
+          pattern: '^U[0-9]{6}$'
+        timestamp:
+          type: string
+          format: date-time
+        canal:
+          type: string
+          minLength: 1
+          maxLength: 50
+        tipo:
+          $ref: '#/components/schemas/TipoInteraccion'
+        texto:
+          type: string
+          nullable: true
+          maxLength: 2000
+        tema:
+          $ref: '#/components/schemas/TemaInteraccion'
+        sentimiento:
+          type: number
+          minimum: -1
+          maximum: 1
+        idioma:
+          type: string
+          enum: [es]
+        dispositivo:
+          type: string
+          enum: [Android, iOS, Web, Escritorio]
+        reacciones_recibidas:
+          type: integer
+          minimum: 0
+        etiquetas:
+          type: array
+          maxItems: 20
+          uniqueItems: true
+          items:
+            type: string
+            minLength: 1
+            maxLength: 50
+        ubicacion:
+          $ref: '#/components/schemas/Ubicacion'
+    InteraccionCrear:
+      allOf:
+        - $ref: '#/components/schemas/InteraccionBase'
+        - type: object
+          required: [id_interaccion]
+          properties:
+            id_interaccion:
+              type: string
+              pattern: '^I[0-9]{7}$'
+    InteraccionReemplazar:
+      allOf:
+        - $ref: '#/components/schemas/InteraccionBase'
+    Interaccion:
+      allOf:
+        - $ref: '#/components/schemas/InteraccionCrear'
+        - type: object
+          required: [longitud_texto]
+          properties:
+            longitud_texto:
+              type: integer
+              minimum: 0
+    ListaInteracciones:
+      type: object
+      required: [data, pagination]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Interaccion'
+        pagination:
+          type: object
+          required: [limit, offset, total]
+          properties:
+            limit:
+              type: integer
+            offset:
+              type: integer
+            total:
+              type: integer
+    AnaliticaDashboard:
+      type: object
+      required: [generatedAt, totals, byType, bySentiment, heatmap, timeline]
+      properties:
+        generatedAt:
+          type: string
+          format: date-time
+        totals:
+          type: object
+          required: [interactions, members, reactions, averageSentiment]
+          properties:
+            interactions:
+              type: integer
+              minimum: 0
+              description: N, numero total de interacciones.
+            members:
+              type: integer
+              minimum: 0
+              description: Numero de identificadores de usuario distintos.
+            reactions:
+              type: integer
+              minimum: 0
+              description: Suma de reacciones_recibidas.
+            averageSentiment:
+              type: number
+              nullable: true
+              minimum: -1
+              maximum: 1
+              description: Suma de sentimiento dividida entre N; null cuando N es cero.
+        byType:
+          type: array
+          items:
+            $ref: '#/components/schemas/DistributionItem'
+        bySentiment:
+          type: array
+          description: Negativo <= -0.2, neutral entre -0.2 y 0.2, positivo >= 0.2.
+          items:
+            $ref: '#/components/schemas/DistributionItem'
+        heatmap:
+          type: array
+          description: Conteo por dia de semana y bloque UTC de seis horas.
+          items:
+            type: object
+            required: [day, block, count]
+            properties:
+              day:
+                type: integer
+                minimum: 0
+                maximum: 6
+              block:
+                type: integer
+                minimum: 0
+                maximum: 3
+              count:
+                type: integer
+                minimum: 0
+        timeline:
+          type: array
+          description: Ultimos catorce dias con actividad dentro del historial almacenado.
+          items:
+            type: object
+            required: [date, count]
+            properties:
+              date:
+                type: string
+                format: date
+              count:
+                type: integer
+                minimum: 0
+    DistributionItem:
+      type: object
+      required: [key, count]
+      properties:
+        key:
+          type: string
+        count:
+          type: integer
+          minimum: 0
+    Error:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error:
+          type: string

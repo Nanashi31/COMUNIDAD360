@@ -119,22 +119,32 @@ function dateParameter(value: string | null): Date | null | undefined {
 }
 
 export function parseInteractionFilters(parameters: URLSearchParams): InteractionFilters | null {
-  const allowed = new Set(["limit", "offset", "id_usuario", "tipo", "tema", "desde", "hasta"]);
+  const allowed = new Set(["limit", "offset", "search", "id_usuario", "tipo", "tema", "canal", "sentimiento", "desde", "hasta", "sort", "order"]);
   if ([...parameters.keys()].some((key) => !allowed.has(key))) return null;
   const limit = integerParameter(parameters.get("limit"), 25, 1, 100);
   const offset = integerParameter(parameters.get("offset"), 0, 0, 1_000_000);
   const idUsuario = parameters.get("id_usuario") ?? undefined;
+  const search = parameters.get("search")?.trim() || undefined;
   const tipo = parameters.get("tipo") ?? undefined;
   const tema = parameters.get("tema") ?? undefined;
+  const canal = parameters.get("canal")?.trim() || undefined;
+  const sentimiento = parameters.get("sentimiento") ?? undefined;
   const desde = dateParameter(parameters.get("desde"));
   const hasta = dateParameter(parameters.get("hasta"));
+  const sort = parameters.get("sort") ?? "timestamp";
+  const order = parameters.get("order") ?? "desc";
   if (
     limit === null || offset === null ||
     (idUsuario !== undefined && !USER_ID.test(idUsuario)) ||
+    (search !== undefined && !USER_ID.test(search) && !INTERACTION_ID.test(search)) ||
     (tipo !== undefined && !TYPES.has(tipo)) ||
     (tema !== undefined && !THEMES.has(tema)) ||
+    (canal !== undefined && canal.length > 50) ||
+    (sentimiento !== undefined && !["positivo", "neutral", "negativo"].includes(sentimiento)) ||
     desde === null || hasta === null ||
-    (desde && hasta && desde > hasta)
+    (desde && hasta && desde > hasta) ||
+    !["timestamp", "id_interaccion", "tipo", "canal", "sentimiento", "reacciones_recibidas"].includes(sort) ||
+    !["asc", "desc"].includes(order)
   ) return null;
-  return { limit, offset, idUsuario, tipo, tema, desde, hasta };
+  return { limit, offset, search, idUsuario, tipo, tema, canal, sentimiento: sentimiento as InteractionFilters["sentimiento"], desde, hasta, sort: sort as InteractionFilters["sort"], order: order as InteractionFilters["order"] };
 }

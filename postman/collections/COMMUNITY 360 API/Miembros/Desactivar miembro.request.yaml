@@ -1,0 +1,13 @@
+$kind: http-request
+method: DELETE
+url: '{{baseUrl}}/api/miembros/:id_usuario'
+order: 4000
+pathVariables:
+  - key: id_usuario
+    value: U999998
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Miembro desactivado", () => pm.response.to.have.status(204));
+      pm.test("La respuesta no tiene cuerpo", () => pm.expect(pm.response.text()).to.equal(""));

@@ -1,0 +1,3 @@
+$kind: collection
+description: CRUD administrativo de miembros con desactivacion segura.
+order: 1200

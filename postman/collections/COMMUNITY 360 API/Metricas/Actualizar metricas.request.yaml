@@ -1,0 +1,27 @@
+$kind: http-request
+method: PUT
+url: '{{baseUrl}}/api/metricas/:id_usuario'
+order: 2000
+pathVariables:
+  - key: id_usuario
+    value: U000001
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "mensajes_30d": 30,
+      "reacciones_30d": 22,
+      "eventos_asistidos": 3,
+      "comisiones_compradas": 1,
+      "sentimiento_promedio": 0.5,
+      "ultima_actividad": "2026-11-27"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Metricas actualizadas", () => pm.response.to.have.status(200));
+      pm.test("El identificador no cambia", () => pm.expect(pm.response.json().id_usuario).to.equal("U000001"));

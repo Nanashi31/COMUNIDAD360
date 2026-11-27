@@ -9,13 +9,16 @@ import { readInteractionConfig } from "./interactions/config.js";
 import { MongoInteractionStore } from "./interactions/store.js";
 import { InteractionEventBroker } from "./realtime/events.js";
 import { attachInteractionWebSocket } from "./realtime/hub.js";
+import { PostgresAdminStore } from "./admin/store.js";
 
 const { Pool } = pg;
 
 async function main(): Promise<void> {
   const config = readAuthConfig();
   const interactionConfig = readInteractionConfig();
-  const store = new PostgresAuthStore(new Pool({ connectionString: config.databaseUrl }));
+  const pool = new Pool({ connectionString: config.databaseUrl });
+  const store = new PostgresAuthStore(pool);
+  const admin = new PostgresAdminStore(pool);
   const mongo = new MongoClient(interactionConfig.mongoUri);
   await mongo.connect();
   const interactions = new MongoInteractionStore(
@@ -28,6 +31,7 @@ async function main(): Promise<void> {
   const server = createCommunityServer({
     store,
     interactions,
+    admin,
     realtime,
     sessionTtlHours: config.sessionTtlHours,
     secureCookie: config.secureCookie,

@@ -1,0 +1,35 @@
+$kind: http-request
+method: POST
+url: '{{baseUrl}}/api/miembros'
+order: 1000
+headers:
+  - key: Content-Type
+    value: application/json
+  - key: Accept
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "id_usuario": "U999998",
+      "alias": "Miembro Postman",
+      "fecha_ingreso": "2026-11-27",
+      "rango_edad": "25-31",
+      "especie_fursona": "Zorro",
+      "interes": "Videojuegos",
+      "plataforma_principal": "Discord",
+      "es_artista": true,
+      "estatus": "activo",
+      "consentimiento_datos": false
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Miembro creado", () => pm.response.to.have.status(201));
+      pm.test("No expone geografia sin consentimiento", () => {
+        const body = pm.response.json();
+        pm.expect(body).not.to.have.property("latitud");
+        pm.expect(body).not.to.have.property("longitud");
+        pm.expect(body).not.to.have.property("zona_horaria");
+      });

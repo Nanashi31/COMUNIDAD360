@@ -1,0 +1,25 @@
+$kind: http-request
+method: GET
+url: '{{baseUrl}}/api/metricas?page=1&limit=20&search=U000001&sort=id_usuario&order=asc'
+order: 1000
+queryParams:
+  - key: page
+    value: '1'
+  - key: limit
+    value: '20'
+  - key: search
+    value: U000001
+  - key: sort
+    value: id_usuario
+  - key: order
+    value: asc
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Metricas disponibles", () => pm.response.to.have.status(200));
+      pm.test("Incluye alias y paginacion", () => {
+        const body = pm.response.json();
+        pm.expect(body.data[0]).to.include.keys("id_usuario", "alias", "mensajes_30d");
+        pm.expect(body.pagination.total).to.equal(1);
+      });

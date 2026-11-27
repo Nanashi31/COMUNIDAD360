@@ -82,6 +82,9 @@ Rutas implementadas:
 - `GET /api/auth/session`: endpoint REST privado para consultar la sesión actual.
 - `POST /api/auth/logout`: revoca la sesión en PostgreSQL y elimina la cookie.
 - `GET /api/dashboard/resumen`: endpoint REST privado con indicadores obtenidos de las tablas de la fase 2.
+- `GET|POST /api/miembros` y `GET|PUT|DELETE /api/miembros/{id_usuario}`: consulta, alta, edición y desactivación administrativa.
+- `GET /api/metricas` y `PUT /api/metricas/{id_usuario}`: consulta paginada y actualización de métricas.
+- `GET /api/catalogos`: opciones vigentes de plataformas, intereses y países para los formularios.
 
 El login limita intentos por dirección IP, responde con mensajes genéricos para no revelar cuentas y aplica encabezados CSP, `frame-ancestors`, `nosniff` y política de permisos restrictiva.
 
@@ -133,7 +136,12 @@ Después de confirmar cada mutación en MongoDB, el servidor publica uno de esto
 
 Todos incluyen `occurredAt` en formato ISO 8601 y `data` con la interacción. Al abrirse la conexión se recibe `conexion.lista`. El cliente puede enviar `{"type":"ping"}` y obtiene `pong`; cualquier otro mensaje de aplicación se cierra con código `1008`, porque las altas, modificaciones y eliminaciones deben ejecutarse únicamente mediante REST/Postman.
 
-El dashboard muestra el estado de conexión y una bitácora de los últimos ocho cambios, se reconecta automáticamente y no contiene formularios de mutación. El contrato está en `postman/specs/community360-asyncapi.yaml` y la colección incluye `Tiempo real/Interacciones en tiempo real`.
+El dashboard muestra el estado de conexión, se reconecta automáticamente y ofrece formularios de mutación únicamente al rol administrador. El contrato está en `postman/specs/community360-asyncapi.yaml` y la colección incluye `Tiempo real/Interacciones en tiempo real`.
+
+El panel administrativo escucha además `miembro.creado`, `miembro.actualizado`,
+`miembro.desactivado` y `metricas.actualizadas`. Las operaciones de escritura
+requieren el rol `administrador`; otros roles autenticados conservan acceso de
+consulta.
 
 ### Demostración local sin bases reales
 
@@ -170,6 +178,11 @@ No existen cantidades estáticas en el frontend de producción. La respuesta ana
 - serie diaria de los 14 días anteriores al dato más reciente.
 
 La interfaz representa estos datos mediante tarjetas, barras, dona, línea temporal y mapa de calor, todos construidos con HTML, CSS y SVG accesible. No depende de servicios de gráficas externos. Al recibir `interaccion.creada`, `interaccion.actualizada` o `interaccion.eliminada`, vuelve a consultar la analítica y redibuja todo sin recargar la página; así las modificaciones y eliminaciones quedan reflejadas en las fórmulas.
+
+La vista actual organiza el panel en Resumen, Miembros, Métricas e Interacciones.
+Incluye filtros, paginación del lado del servidor, formularios validados y tablas
+adaptables. La desactivación de un miembro cambia su estado a `inactivo`; no
+elimina relaciones ni ejecuta cascadas.
 
 ### Evidencia recomendada
 

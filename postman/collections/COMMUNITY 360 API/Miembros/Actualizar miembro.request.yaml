@@ -1,0 +1,31 @@
+$kind: http-request
+method: PUT
+url: '{{baseUrl}}/api/miembros/:id_usuario'
+order: 3000
+pathVariables:
+  - key: id_usuario
+    value: U999998
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "id_usuario": "U999998",
+      "alias": "Miembro Actualizado",
+      "fecha_ingreso": "2026-11-27",
+      "rango_edad": "25-31",
+      "especie_fursona": "Zorro",
+      "interes": "Arte digital",
+      "plataforma_principal": "Instagram",
+      "es_artista": true,
+      "estatus": "activo",
+      "consentimiento_datos": false
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Miembro actualizado", () => pm.response.to.have.status(200));
+      pm.test("Conserva el identificador", () => pm.expect(pm.response.json().id_usuario).to.equal("U999998"));

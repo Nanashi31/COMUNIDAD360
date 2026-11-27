@@ -85,11 +85,50 @@ class MemoryInteractionStore {
   async analytics() { return calculateInteractionAnalytics([...this.records.values()]); }
 }
 
+class MemoryAdminStore {
+  members = new Map([
+    ["U000001", { id_usuario: "U000001", alias: "Admin Demo", fecha_ingreso: "2026-01-10", rango_edad: "25-31", especie_fursona: "Zorro", interes: "Videojuegos", plataforma_principal: "Discord", es_artista: true, estatus: "activo", consentimiento_datos: true }],
+  ]);
+  metrics = new Map([
+    ["U000001", { id_usuario: "U000001", alias: "Admin Demo", mensajes_30d: 24, reacciones_30d: 18, eventos_asistidos: 2, comisiones_compradas: 1, sentimiento_promedio: 0.45, ultima_actividad: "2026-11-26" }],
+  ]);
+  page(values, query) {
+    const data = values.slice((query.page - 1) * query.limit, query.page * query.limit);
+    return { data, pagination: { page: query.page, limit: query.limit, total: values.length, totalPages: Math.ceil(values.length / query.limit) } };
+  }
+  async listMembers(query) {
+    const values = [...this.members.values()].filter((item) => !query.search || item.id_usuario.includes(query.search) || item.alias.toLowerCase().includes(query.search.toLowerCase()));
+    return this.page(values, query);
+  }
+  async findMember(id) { return this.members.get(id) ?? null; }
+  async createMember(input) {
+    if (!["Videojuegos", "Arte digital"].includes(input.interes) || !["Discord", "Instagram"].includes(input.plataforma_principal)) return "catalog_missing";
+    if (this.members.has(input.id_usuario)) return "duplicate";
+    this.members.set(input.id_usuario, { ...input }); return "created";
+  }
+  async updateMember(id, input) {
+    if (!this.members.has(id)) return "missing";
+    if (!["Videojuegos", "Arte digital"].includes(input.interes) || !["Discord", "Instagram"].includes(input.plataforma_principal)) return "catalog_missing";
+    this.members.set(id, { ...input, id_usuario: id }); return "updated";
+  }
+  async deactivateMember(id) {
+    const item = this.members.get(id); if (!item || item.estatus === "inactivo") return false;
+    this.members.set(id, { ...item, estatus: "inactivo" }); return true;
+  }
+  async listMetrics(query) { return this.page([...this.metrics.values()], query); }
+  async updateMetrics(id, input) {
+    const current = this.metrics.get(id); if (!current) return false;
+    this.metrics.set(id, { ...current, ...input }); return true;
+  }
+  async catalogs() { return { plataformas: ["Discord", "Instagram"], intereses: ["Arte digital", "Videojuegos"], paises: ["México"] }; }
+}
+
 const realtime = new InteractionEventBroker();
 const authStore = new MemoryAuthStore();
 const server = createCommunityServer({
   store: authStore,
   interactions: new MemoryInteractionStore(),
+  admin: new MemoryAdminStore(),
   realtime,
   sessionTtlHours: 1,
   secureCookie: false,

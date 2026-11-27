@@ -1,7 +1,7 @@
 asyncapi: 3.0.0
 info:
   title: COMMUNITY 360 WebSocket API
-  version: 5.0.0
+  version: 7.0.0
   description: >-
     Canal autenticado que notifica cambios confirmados en las interacciones.
     Las mutaciones se realizan exclusivamente mediante la API REST.
@@ -25,6 +25,14 @@ channels:
         $ref: '#/components/messages/InteraccionActualizada'
       interaccionEliminada:
         $ref: '#/components/messages/InteraccionEliminada'
+      miembroCreado:
+        $ref: '#/components/messages/MiembroCreado'
+      miembroActualizado:
+        $ref: '#/components/messages/MiembroActualizado'
+      miembroDesactivado:
+        $ref: '#/components/messages/MiembroDesactivado'
+      metricasActualizadas:
+        $ref: '#/components/messages/MetricasActualizadas'
       ping:
         $ref: '#/components/messages/Ping'
       pong:
@@ -39,6 +47,10 @@ operations:
       - $ref: '#/channels/interacciones/messages/interaccionCreada'
       - $ref: '#/channels/interacciones/messages/interaccionActualizada'
       - $ref: '#/channels/interacciones/messages/interaccionEliminada'
+      - $ref: '#/channels/interacciones/messages/miembroCreado'
+      - $ref: '#/channels/interacciones/messages/miembroActualizado'
+      - $ref: '#/channels/interacciones/messages/miembroDesactivado'
+      - $ref: '#/channels/interacciones/messages/metricasActualizadas'
       - $ref: '#/channels/interacciones/messages/pong'
   enviarControl:
     action: send
@@ -70,6 +82,18 @@ components:
       name: interaccion.eliminada
       payload:
         $ref: '#/components/schemas/EventoInteraccionEliminada'
+    MiembroCreado:
+      name: miembro.creado
+      payload: { $ref: '#/components/schemas/EventoAdministrativo' }
+    MiembroActualizado:
+      name: miembro.actualizado
+      payload: { $ref: '#/components/schemas/EventoAdministrativo' }
+    MiembroDesactivado:
+      name: miembro.desactivado
+      payload: { $ref: '#/components/schemas/EventoAdministrativo' }
+    MetricasActualizadas:
+      name: metricas.actualizadas
+      payload: { $ref: '#/components/schemas/EventoAdministrativo' }
     Ping:
       name: ping
       payload:
@@ -126,6 +150,22 @@ components:
               const: interaccion.eliminada
             data:
               $ref: '#/components/schemas/Interaccion'
+    EventoAdministrativo:
+      allOf:
+        - $ref: '#/components/schemas/EventoBase'
+        - type: object
+          required: [type, data]
+          properties:
+            type:
+              type: string
+              enum: [miembro.creado, miembro.actualizado, miembro.desactivado, metricas.actualizadas]
+            data:
+              type: object
+              required: [id_usuario]
+              properties:
+                id_usuario:
+                  type: string
+                  pattern: '^U[0-9]{6}$'
     Ping:
       type: object
       additionalProperties: false

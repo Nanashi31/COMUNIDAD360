@@ -44,7 +44,14 @@ describe("calculos del dashboard analitico", () => {
       members: 2,
       reactions: 9,
       averageSentiment: 0.1,
+      messages30d: 2,
+      reactions30d: 0,
+      topPlatform: "Discord",
+      topTheme: "videojuegos",
     });
+    expect(result.byPlatform).toEqual([
+      { key: "Discord", count: 3 },
+    ]);
     expect(result.byType).toEqual([
       { key: "mensaje", count: 2 },
       { key: "comentario", count: 1 },

@@ -6,13 +6,18 @@ import {
 } from "../analytics/calculations.js";
 
 export interface InteractionFilters {
+  search?: string;
   idUsuario?: string;
   tipo?: string;
   tema?: string;
+  canal?: string;
+  sentimiento?: "positivo" | "neutral" | "negativo";
   desde?: Date;
   hasta?: Date;
   limit: number;
   offset: number;
+  sort: "timestamp" | "id_interaccion" | "tipo" | "canal" | "sentimiento" | "reacciones_recibidas";
+  order: "asc" | "desc";
 }
 
 export interface InteractionPage {
@@ -82,9 +87,15 @@ export class MongoInteractionStore implements InteractionStore {
 
   async list(filters: InteractionFilters): Promise<InteractionPage> {
     const query: Filter<Record<string, unknown>> = {};
+    if (filters.search?.startsWith("I")) query.id_interaccion = filters.search;
+    if (filters.search?.startsWith("U")) query.id_usuario = filters.search;
     if (filters.idUsuario) query.id_usuario = filters.idUsuario;
     if (filters.tipo) query.tipo = filters.tipo;
     if (filters.tema) query.tema = filters.tema;
+    if (filters.canal) query.canal = filters.canal;
+    if (filters.sentimiento === "positivo") query.sentimiento = { $gte: 0.2 };
+    if (filters.sentimiento === "neutral") query.sentimiento = { $gt: -0.2, $lt: 0.2 };
+    if (filters.sentimiento === "negativo") query.sentimiento = { $lte: -0.2 };
     if (filters.desde || filters.hasta) {
       query.timestamp = {
         ...(filters.desde ? { $gte: filters.desde } : {}),
@@ -94,7 +105,7 @@ export class MongoInteractionStore implements InteractionStore {
     const [documents, total] = await Promise.all([
       this.collection
         .find(query)
-        .sort({ timestamp: -1, id_interaccion: -1 })
+        .sort({ [filters.sort]: filters.order === "asc" ? 1 : -1, id_interaccion: filters.order === "asc" ? 1 : -1 })
         .skip(filters.offset)
         .limit(filters.limit)
         .toArray(),

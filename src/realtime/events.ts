@@ -3,12 +3,17 @@ import type { CleanInteraction } from "../types.js";
 export type InteractionEventType =
   | "interaccion.creada"
   | "interaccion.actualizada"
-  | "interaccion.eliminada";
+  | "interaccion.eliminada"
+  | "miembro.creado"
+  | "miembro.actualizado"
+  | "miembro.desactivado"
+  | "metricas.actualizadas"
+  | "dashboard.actualizado";
 
 export interface InteractionEvent {
   type: InteractionEventType;
   occurredAt: string;
-  data: CleanInteraction;
+  data: CleanInteraction | Record<string, unknown>;
 }
 
 export interface InteractionEventPublisher {
@@ -41,6 +46,13 @@ export class InteractionEventBroker implements InteractionEventPublisher {
 export function interactionEvent(
   type: InteractionEventType,
   data: CleanInteraction,
+): InteractionEvent {
+  return { type, occurredAt: new Date().toISOString(), data };
+}
+
+export function adminEvent(
+  type: Exclude<InteractionEventType, "interaccion.creada" | "interaccion.actualizada" | "interaccion.eliminada">,
+  data: Record<string, unknown>,
 ): InteractionEvent {
   return { type, occurredAt: new Date().toISOString(), data };
 }

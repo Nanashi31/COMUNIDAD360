@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: COMMUNITY 360 API
-  version: 6.0.0
+  version: 7.0.0
   description: >-
     API REST autenticada para consultar el historial, administrar las
     interacciones y alimentar el dashboard analitico. La cookie de sesion se
@@ -11,6 +11,9 @@ servers:
     description: Desarrollo local
 tags:
   - name: Interacciones
+  - name: Miembros
+  - name: Metricas
+  - name: Catalogos
   - name: Dashboard
 security:
   - cookieAuth: []
@@ -23,6 +26,12 @@ paths:
       parameters:
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/Offset'
+        - name: search
+          in: query
+          description: Identificador exacto de interaccion o usuario.
+          schema:
+            type: string
+            pattern: '^(I[0-9]{7}|U[0-9]{6})$'
         - name: id_usuario
           in: query
           schema:
@@ -36,6 +45,16 @@ paths:
           in: query
           schema:
             $ref: '#/components/schemas/TemaInteraccion'
+        - name: canal
+          in: query
+          schema:
+            type: string
+            maxLength: 50
+        - name: sentimiento
+          in: query
+          schema:
+            type: string
+            enum: [positivo, neutral, negativo]
         - name: desde
           in: query
           description: Fecha y hora inicial inclusiva en formato ISO 8601.
@@ -48,6 +67,18 @@ paths:
           schema:
             type: string
             format: date-time
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [timestamp, id_interaccion, tipo, canal, sentimiento, reacciones_recibidas]
+            default: timestamp
+        - name: order
+          in: query
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: desc
       responses:
         '200':
           description: Pagina de interacciones ordenada de la mas reciente a la mas antigua.
@@ -173,6 +204,127 @@ paths:
                 $ref: '#/components/schemas/AnaliticaDashboard'
         '401':
           $ref: '#/components/responses/NoAutenticado'
+  /api/catalogos:
+    get:
+      tags: [Catalogos]
+      summary: Consultar catalogos disponibles
+      responses:
+        '200':
+          description: Plataformas, intereses y paises.
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+  /api/miembros:
+    get:
+      tags: [Miembros]
+      summary: Consultar miembros paginados
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Search'
+        - name: estatus
+          in: query
+          schema: { type: string, enum: [activo, en_riesgo, inactivo] }
+        - name: plataforma
+          in: query
+          schema: { type: string }
+        - name: interes
+          in: query
+          schema: { type: string }
+        - name: sort
+          in: query
+          schema: { type: string, enum: [id_usuario, alias, fecha_ingreso, rango_edad, interes, plataforma_principal, estatus] }
+        - name: order
+          in: query
+          schema: { type: string, enum: [asc, desc] }
+      responses:
+        '200': { description: Pagina de miembros. }
+        '400': { $ref: '#/components/responses/SolicitudInvalida' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+    post:
+      tags: [Miembros]
+      summary: Registrar un miembro
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MiembroEntrada' }
+      responses:
+        '201': { description: Miembro creado. }
+        '400': { $ref: '#/components/responses/SolicitudInvalida' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '409': { description: Identificador duplicado. }
+        '422': { description: Catalogo inexistente. }
+  /api/miembros/{id_usuario}:
+    parameters:
+      - $ref: '#/components/parameters/IdUsuario'
+    get:
+      tags: [Miembros]
+      summary: Consultar un miembro
+      responses:
+        '200': { description: Miembro encontrado. }
+        '404': { description: Miembro no encontrado. }
+    put:
+      tags: [Miembros]
+      summary: Actualizar un miembro
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MiembroEntrada' }
+      responses:
+        '200': { description: Miembro actualizado. }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '404': { description: Miembro no encontrado. }
+    delete:
+      tags: [Miembros]
+      summary: Desactivar un miembro
+      responses:
+        '204': { description: Miembro desactivado. }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '404': { description: Miembro no encontrado o ya inactivo. }
+  /api/metricas:
+    get:
+      tags: [Metricas]
+      summary: Consultar metricas paginadas
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Search'
+        - name: actividad
+          in: query
+          schema: { type: string, enum: [alta, media, baja] }
+        - name: desde
+          in: query
+          schema: { type: string, format: date }
+        - name: hasta
+          in: query
+          schema: { type: string, format: date }
+        - name: sort
+          in: query
+          schema: { type: string, enum: [id_usuario, alias, mensajes_30d, reacciones_30d, eventos_asistidos, sentimiento_promedio, ultima_actividad] }
+        - name: order
+          in: query
+          schema: { type: string, enum: [asc, desc] }
+      responses:
+        '200': { description: Pagina de metricas. }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+  /api/metricas/{id_usuario}:
+    parameters:
+      - $ref: '#/components/parameters/IdUsuario'
+    put:
+      tags: [Metricas]
+      summary: Actualizar metricas de un miembro
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MetricasEntrada' }
+      responses:
+        '200': { description: Metricas actualizadas. }
+        '400': { $ref: '#/components/responses/SolicitudInvalida' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '404': { description: Metricas no encontradas. }
 components:
   securitySchemes:
     cookieAuth:
@@ -202,6 +354,19 @@ components:
         type: integer
         minimum: 0
         default: 0
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+    Search:
+      name: search
+      in: query
+      schema: { type: string, maxLength: 100 }
+    IdUsuario:
+      name: id_usuario
+      in: path
+      required: true
+      schema: { type: string, pattern: '^U[0-9]{6}$' }
   responses:
     SolicitudInvalida:
       description: Parametros, JSON o campos invalidos.
@@ -221,6 +386,11 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/Error'
+    Prohibido:
+      description: Se requiere el rol administrador.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
   schemas:
     TipoInteraccion:
       type: string
@@ -331,6 +501,32 @@ components:
             longitud_texto:
               type: integer
               minimum: 0
+    MiembroEntrada:
+      type: object
+      additionalProperties: false
+      required: [id_usuario, alias, fecha_ingreso, rango_edad, especie_fursona, interes, plataforma_principal, es_artista, estatus, consentimiento_datos]
+      properties:
+        id_usuario: { type: string, pattern: '^U[0-9]{6}$' }
+        alias: { type: string, minLength: 1, maxLength: 100 }
+        fecha_ingreso: { type: string, format: date }
+        rango_edad: { type: string, enum: [18-24, 25-31, 32-38, 39+] }
+        especie_fursona: { type: string, minLength: 1, maxLength: 50 }
+        interes: { type: string, minLength: 1, maxLength: 100 }
+        plataforma_principal: { type: string, minLength: 1, maxLength: 50 }
+        es_artista: { type: boolean }
+        estatus: { type: string, enum: [activo, en_riesgo, inactivo] }
+        consentimiento_datos: { type: boolean }
+    MetricasEntrada:
+      type: object
+      additionalProperties: false
+      required: [mensajes_30d, reacciones_30d, eventos_asistidos, comisiones_compradas, sentimiento_promedio, ultima_actividad]
+      properties:
+        mensajes_30d: { type: integer, minimum: 0 }
+        reacciones_30d: { type: integer, minimum: 0 }
+        eventos_asistidos: { type: integer, minimum: 0 }
+        comisiones_compradas: { type: integer, minimum: 0 }
+        sentimiento_promedio: { type: number, minimum: -1, maximum: 1 }
+        ultima_actividad: { type: string, format: date }
     ListaInteracciones:
       type: object
       required: [data, pagination]
@@ -351,14 +547,14 @@ components:
               type: integer
     AnaliticaDashboard:
       type: object
-      required: [generatedAt, totals, byType, bySentiment, heatmap, timeline]
+      required: [generatedAt, totals, byType, byPlatform, byTheme, bySentiment, heatmap, timeline]
       properties:
         generatedAt:
           type: string
           format: date-time
         totals:
           type: object
-          required: [interactions, members, reactions, averageSentiment]
+          required: [interactions, members, reactions, averageSentiment, messages30d, reactions30d, topPlatform, topTheme]
           properties:
             interactions:
               type: integer
@@ -378,6 +574,16 @@ components:
               minimum: -1
               maximum: 1
               description: Suma de sentimiento dividida entre N; null cuando N es cero.
+            messages30d: { type: integer, minimum: 0 }
+            reactions30d: { type: integer, minimum: 0 }
+            topPlatform: { type: string, nullable: true }
+            topTheme: { type: string, nullable: true }
+        byPlatform:
+          type: array
+          items: { $ref: '#/components/schemas/DistributionItem' }
+        byTheme:
+          type: array
+          items: { $ref: '#/components/schemas/DistributionItem' }
         byType:
           type: array
           items:

@@ -1,0 +1,25 @@
+$kind: http-request
+method: GET
+url: '{{baseUrl}}/api/miembros?page=1&limit=20&search=U999998&sort=id_usuario&order=asc'
+order: 2000
+queryParams:
+  - key: page
+    value: '1'
+  - key: limit
+    value: '20'
+  - key: search
+    value: U999998
+  - key: sort
+    value: id_usuario
+  - key: order
+    value: asc
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Listado de miembros disponible", () => pm.response.to.have.status(200));
+      pm.test("Incluye paginacion y el miembro creado", () => {
+        const body = pm.response.json();
+        pm.expect(body.pagination.total).to.equal(1);
+        pm.expect(body.data[0].id_usuario).to.equal("U999998");
+      });

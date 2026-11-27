@@ -14,10 +14,14 @@ import {
   sessionCookie,
 } from "./session.js";
 import type { AuthStore, AuthenticatedUser } from "./store.js";
+import type { AdminStore } from "../admin/store.js";
+import { memberInput, memberQuery, metricInput, metricQuery, validUserId } from "../admin/validation.js";
+import { adminEvent } from "../realtime/events.js";
 
 interface AppOptions {
   store: AuthStore;
   interactions: InteractionStore;
+  admin?: AdminStore;
   realtime?: InteractionEventPublisher;
   sessionTtlHours: number;
   secureCookie: boolean;
@@ -146,6 +150,10 @@ async function serveFile(
   response.end(content);
 }
 
+function isAdmin(user: AuthenticatedUser): boolean {
+  return user.role.trim().toLowerCase() === "administrador";
+}
+
 export function createCommunityServer(options: AppOptions): Server {
   const publicDir = options.publicDir ?? path.resolve(process.cwd(), "public");
   const logger = options.logger ?? console;
@@ -262,7 +270,8 @@ export function createCommunityServer(options: AppOptions): Server {
       }
 
       if (url.pathname === "/api/interacciones") {
-        if (!(await authenticatedUser(request, options.store))) {
+        const user = await authenticatedUser(request, options.store);
+        if (!user) {
           json(response, 401, { error: "Autenticacion requerida." });
           return;
         }
@@ -280,6 +289,7 @@ export function createCommunityServer(options: AppOptions): Server {
           return;
         }
         if (method === "POST") {
+          if (!isAdmin(user)) { json(response, 403, { error: "Se requiere el rol administrador." }); return; }
           let body: unknown;
           try {
             body = await readJson(request);
@@ -317,7 +327,8 @@ export function createCommunityServer(options: AppOptions): Server {
 
       const interactionMatch = /^\/api\/interacciones\/([^/]+)$/.exec(url.pathname);
       if (interactionMatch) {
-        if (!(await authenticatedUser(request, options.store))) {
+        const user = await authenticatedUser(request, options.store);
+        if (!user) {
           json(response, 401, { error: "Autenticacion requerida." });
           return;
         }
@@ -336,6 +347,7 @@ export function createCommunityServer(options: AppOptions): Server {
           return;
         }
         if (method === "PUT") {
+          if (!isAdmin(user)) { json(response, 403, { error: "Se requiere el rol administrador." }); return; }
           let body: unknown;
           try {
             body = await readJson(request);
@@ -367,6 +379,7 @@ export function createCommunityServer(options: AppOptions): Server {
           return;
         }
         if (method === "DELETE") {
+          if (!isAdmin(user)) { json(response, 403, { error: "Se requiere el rol administrador." }); return; }
           const existing = await options.interactions.findById(id);
           if (!existing || !(await options.interactions.delete(id))) {
             json(response, 404, { error: "Interaccion no encontrada." });
@@ -399,6 +412,63 @@ export function createCommunityServer(options: AppOptions): Server {
         }
         json(response, 200, await options.interactions.analytics());
         return;
+      }
+
+      if (url.pathname === "/api/catalogos" && method === "GET") {
+        const user = await authenticatedUser(request, options.store);
+        if (!user) { json(response, 401, { error: "Autenticacion requerida." }); return; }
+        if (!options.admin) { json(response, 503, { error: "Modulo administrativo no disponible." }); return; }
+        json(response, 200, await options.admin.catalogs()); return;
+      }
+
+      if (url.pathname === "/api/miembros") {
+        const user = await authenticatedUser(request, options.store);
+        if (!user) { json(response, 401, { error: "Autenticacion requerida." }); return; }
+        if (!options.admin) { json(response, 503, { error: "Modulo administrativo no disponible." }); return; }
+        if (method === "GET") {
+          const query = memberQuery(url.searchParams); if (!query) { json(response, 400, { error: "Parametros de consulta invalidos." }); return; }
+          json(response, 200, await options.admin.listMembers(query)); return;
+        }
+        if (method === "POST") {
+          if (!isAdmin(user)) { json(response, 403, { error: "Se requiere el rol administrador." }); return; }
+          let value: unknown; try { value = await readJson(request); } catch { json(response, 400, { error: "Solicitud JSON invalida." }); return; }
+          const input = memberInput(value); if (!input) { json(response, 400, { error: "Los datos del miembro son invalidos." }); return; }
+          const result = await options.admin.createMember(input);
+          if (result === "duplicate") { json(response, 409, { error: "Ya existe un miembro con ese identificador." }); return; }
+          if (result === "catalog_missing") { json(response, 422, { error: "El interes o la plataforma no existen." }); return; }
+          options.realtime?.publish(adminEvent("miembro.creado", { id_usuario: input.id_usuario }));
+          response.setHeader("Location", `/api/miembros/${input.id_usuario}`); json(response, 201, await options.admin.findMember(input.id_usuario)); return;
+        }
+        response.setHeader("Allow", "GET, POST"); json(response, 405, { error: "Metodo no permitido." }); return;
+      }
+
+      const memberMatch = /^\/api\/miembros\/([^/]+)$/.exec(url.pathname);
+      if (memberMatch) {
+        const user = await authenticatedUser(request, options.store); const id = memberMatch[1] ?? "";
+        if (!user) { json(response, 401, { error: "Autenticacion requerida." }); return; }
+        if (!options.admin) { json(response, 503, { error: "Modulo administrativo no disponible." }); return; }
+        if (!validUserId(id)) { json(response, 400, { error: "Identificador de miembro invalido." }); return; }
+        if (method === "GET") { const item=await options.admin.findMember(id); if(!item){json(response,404,{error:"Miembro no encontrado."});return;} json(response,200,item); return; }
+        if (!isAdmin(user)) { json(response, 403, { error: "Se requiere el rol administrador." }); return; }
+        if (method === "PUT") {
+          let value: unknown; try { value=await readJson(request); } catch { json(response,400,{error:"Solicitud JSON invalida."});return; }
+          const input=memberInput(value,id); if(!input){json(response,400,{error:"Los datos del miembro son invalidos."});return;}
+          const result=await options.admin.updateMember(id,input); if(result==="missing"){json(response,404,{error:"Miembro no encontrado."});return;} if(result==="catalog_missing"){json(response,422,{error:"El interes o la plataforma no existen."});return;}
+          options.realtime?.publish(adminEvent("miembro.actualizado",{id_usuario:id})); json(response,200,await options.admin.findMember(id)); return;
+        }
+        if(method==="DELETE") { if(!(await options.admin.deactivateMember(id))){json(response,404,{error:"Miembro no encontrado o ya inactivo."});return;} options.realtime?.publish(adminEvent("miembro.desactivado",{id_usuario:id})); response.writeHead(204,{"Cache-Control":"no-store"});response.end();return; }
+        response.setHeader("Allow","GET, PUT, DELETE"); json(response,405,{error:"Metodo no permitido."});return;
+      }
+
+      if (url.pathname === "/api/metricas" && method === "GET") {
+        const user=await authenticatedUser(request,options.store); if(!user){json(response,401,{error:"Autenticacion requerida."});return;} if(!options.admin){json(response,503,{error:"Modulo administrativo no disponible."});return;}
+        const query=metricQuery(url.searchParams); if(!query){json(response,400,{error:"Parametros de consulta invalidos."});return;} json(response,200,await options.admin.listMetrics(query));return;
+      }
+      const metricMatch=/^\/api\/metricas\/([^/]+)$/.exec(url.pathname);
+      if(metricMatch && method==="PUT") {
+        const user=await authenticatedUser(request,options.store); const id=metricMatch[1]??""; if(!user){json(response,401,{error:"Autenticacion requerida."});return;} if(!isAdmin(user)){json(response,403,{error:"Se requiere el rol administrador."});return;} if(!options.admin){json(response,503,{error:"Modulo administrativo no disponible."});return;} if(!validUserId(id)){json(response,400,{error:"Identificador de miembro invalido."});return;}
+        let value:unknown;try{value=await readJson(request);}catch{json(response,400,{error:"Solicitud JSON invalida."});return;} const input=metricInput(value);if(!input){json(response,400,{error:"Los datos de metricas son invalidos."});return;} if(!(await options.admin.updateMetrics(id,input))){json(response,404,{error:"Metricas no encontradas."});return;}
+        options.realtime?.publish(adminEvent("metricas.actualizadas",{id_usuario:id})); json(response,200,{id_usuario:id,...input});return;
       }
 
       json(response, 404, { error: "Ruta no encontrada." });

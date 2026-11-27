@@ -237,4 +237,17 @@ describe("API REST de interacciones", () => {
     expect(noConsent.status).toBe(422);
     expect(interactions.records.size).toBe(0);
   });
+
+  it("permite consultar pero reserva las mutaciones al administrador", async () => {
+    for (const session of auth.sessions.values()) session.role = "consulta";
+    expect((await request("/api/interacciones")).status).toBe(200);
+    const forbidden = await request("/api/interacciones", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body()),
+    });
+    expect(forbidden.status).toBe(403);
+    await expect(forbidden.json()).resolves.toEqual({ error: "Se requiere el rol administrador." });
+    expect(interactions.records.size).toBe(0);
+  });
 });

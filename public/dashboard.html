@@ -1,139 +1,16 @@
 <!doctype html>
-<html lang="es">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content="dark" />
-    <title>Dashboard | COMMUNITY 360</title>
-    <link rel="stylesheet" href="/assets/styles.css" />
-    <script src="/assets/dashboard.js" defer></script>
-  </head>
-  <body class="dashboard-page">
-    <header class="topbar">
-      <a class="wordmark" href="/dashboard" aria-label="COMMUNITY 360, inicio">
-        COMMUNITY <span>360</span>
-      </a>
-      <div class="account-menu">
-        <div>
-          <strong id="account-name">Cargando…</strong>
-          <span id="account-role"></span>
-        </div>
-        <button id="logout-button" class="button-secondary" type="button">Cerrar sesión</button>
-      </div>
-    </header>
-
-    <main class="dashboard-shell">
-      <section class="hero-row">
-        <div>
-          <p class="eyebrow">Fase 6 · Analítica viva</p>
-          <h1>Pulso de la comunidad</h1>
-          <p class="muted">Histórico desde MongoDB y cambios en vivo mediante WebSockets.</p>
-          <p id="member-context" class="member-context">Cargando padrón de miembros…</p>
-        </div>
-        <span id="realtime-status" class="status-pill" data-state="connecting" aria-live="polite">
-          <i></i><span id="realtime-status-copy">Conectando en tiempo real…</span>
-        </span>
-      </section>
-
-      <p id="dashboard-error" class="form-error" role="alert" aria-live="polite"></p>
-
-      <section class="metric-grid" aria-label="Indicadores de interacciones">
-        <article class="metric-card">
-          <span>Interacciones</span>
-          <strong id="metric-interactions">—</strong>
-          <small>N = total de registros</small>
-        </article>
-        <article class="metric-card">
-          <span>Participantes</span>
-          <strong id="metric-participants">—</strong>
-          <small>Usuarios únicos</small>
-        </article>
-        <article class="metric-card">
-          <span>Reacciones recibidas</span>
-          <strong id="metric-reactions">—</strong>
-          <small>Suma acumulada</small>
-        </article>
-        <article id="sentiment-card" class="metric-card">
-          <span>Sentimiento medio</span>
-          <strong id="metric-sentiment">—</strong>
-          <small>Σ sentimiento / N</small>
-        </article>
-      </section>
-
-      <p id="analytics-updated" class="analytics-updated" aria-live="polite"></p>
-
-      <section class="chart-grid" aria-label="Visualizaciones históricas">
-        <article class="chart-card">
-          <header class="chart-header">
-            <div>
-              <p class="eyebrow">Distribución</p>
-              <h2>Interacciones por tipo</h2>
-            </div>
-            <span>Histórico completo</span>
-          </header>
-          <div id="type-chart" class="bar-chart" role="img" aria-label="Gráfica de barras por tipo de interacción"></div>
-        </article>
-
-        <article class="chart-card">
-          <header class="chart-header">
-            <div>
-              <p class="eyebrow">Percepción</p>
-              <h2>Balance de sentimiento</h2>
-            </div>
-            <span>Umbral ±0.2</span>
-          </header>
-          <div class="donut-layout">
-            <div id="sentiment-donut" class="donut" role="img" aria-label="Gráfica de dona del sentimiento">
-              <div><strong id="donut-total">—</strong><span>registros</span></div>
-            </div>
-            <ul id="sentiment-legend" class="chart-legend"></ul>
-          </div>
-        </article>
-
-        <article class="chart-card chart-wide">
-          <header class="chart-header">
-            <div>
-              <p class="eyebrow">Tendencia</p>
-              <h2>Actividad de los últimos 14 días</h2>
-            </div>
-            <span>Ventana respecto al dato más reciente</span>
-          </header>
-          <div id="timeline-chart" class="timeline-chart" role="img" aria-label="Serie de actividad diaria"></div>
-        </article>
-
-        <article class="chart-card chart-wide">
-          <header class="chart-header">
-            <div>
-              <p class="eyebrow">Mapa de calor</p>
-              <h2>Ritmo semanal por horario</h2>
-            </div>
-            <span>Hora UTC · bloques de 6 h</span>
-          </header>
-          <div id="heatmap-chart" class="heatmap" role="img" aria-label="Mapa de calor por día y bloque horario"></div>
-        </article>
-      </section>
-
-      <section class="realtime-card" aria-labelledby="realtime-title">
-        <div>
-          <p class="eyebrow">WebSocket</p>
-          <h2 id="realtime-title">Cambios recientes</h2>
-          <p class="muted">Cada evento vuelve a calcular indicadores y gráficas sin recargar.</p>
-        </div>
-        <ol id="realtime-feed" class="realtime-feed" aria-live="polite">
-          <li class="realtime-empty">Esperando cambios en las interacciones…</li>
-        </ol>
-      </section>
-
-      <details class="formula-card">
-        <summary>Definición matemática de los indicadores</summary>
-        <div>
-          <p><strong>Interacciones:</strong> N = número total de documentos válidos.</p>
-          <p><strong>Participantes:</strong> cardinalidad del conjunto de <code>id_usuario</code>.</p>
-          <p><strong>Reacciones:</strong> R = Σ <code>reacciones_recibidas</code>.</p>
-          <p><strong>Sentimiento medio:</strong> S̄ = Σ sentimiento / N; sin valor cuando N = 0.</p>
-          <p><strong>Bandas:</strong> negativo ≤ -0.2; neutral entre -0.2 y 0.2; positivo ≥ 0.2.</p>
-        </div>
-      </details>
-    </main>
-  </body>
-</html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><title>Administración | COMMUNITY 360</title><link rel="stylesheet" href="/assets/styles.css"><script src="/assets/dashboard.js" defer></script></head>
+<body class="dashboard-page admin-page">
+<aside class="sidebar"><a class="wordmark" href="/dashboard">COMMUNITY <span>360</span></a><p class="sidebar-label">Panel administrativo</p><nav aria-label="Módulos"><button class="nav-item active" data-view="overview">Resumen</button><button class="nav-item" data-view="members">Miembros</button><button class="nav-item" data-view="metrics">Métricas</button><button class="nav-item" data-view="interactions">Interacciones</button></nav><div class="sidebar-account"><strong id="account-name">Cargando…</strong><span id="account-role"></span><button id="logout-button" class="button-secondary">Cerrar sesión</button></div></aside>
+<main class="admin-main"><header class="admin-header"><div><p class="eyebrow">COMMUNITY 360</p><h1 id="view-title">Resumen ejecutivo</h1></div><span id="realtime-status" class="status-pill" data-state="connecting"><i></i><span id="realtime-status-copy">Conectando…</span></span></header><div id="notice" class="notice" hidden role="status"></div><p id="dashboard-error" class="form-error" role="alert"></p>
+<section id="view-overview" class="admin-view active"><div class="metric-grid admin-metrics">
+<article class="metric-card"><span>Total de miembros</span><strong id="kpi-members">—</strong><small>Padrón PostgreSQL</small></article><article class="metric-card"><span>Total interacciones</span><strong id="kpi-interactions">—</strong><small>Histórico MongoDB</small></article><article class="metric-card"><span>Miembros activos</span><strong id="kpi-active">—</strong><small>Estado vigente</small></article><article class="metric-card"><span>Mensajes · 30 días</span><strong id="kpi-messages">—</strong><small>Ventana móvil</small></article><article class="metric-card"><span>Reacciones · 30 días</span><strong id="kpi-reactions30">—</strong><small>Eventos tipo reacción</small></article><article class="metric-card"><span>Plataforma principal</span><strong id="kpi-platform">—</strong><small>Mayor actividad</small></article><article class="metric-card"><span>Tema destacado</span><strong id="kpi-theme">—</strong><small>Mayor participación</small></article><article class="metric-card"><span>Sentimiento medio</span><strong id="kpi-sentiment">—</strong><small>Escala −1 a 1</small></article></div>
+<div class="chart-grid admin-charts"><article class="chart-card"><header class="chart-header"><div><p class="eyebrow">Canales</p><h2>Por plataforma</h2></div></header><div id="platform-chart" class="bar-chart"></div></article><article class="chart-card"><header class="chart-header"><div><p class="eyebrow">Formatos</p><h2>Por tipo</h2></div></header><div id="type-chart" class="bar-chart"></div></article><article class="chart-card"><header class="chart-header"><div><p class="eyebrow">Temas</p><h2>Participación</h2></div></header><div id="theme-chart" class="bar-chart"></div></article><article class="chart-card"><header class="chart-header"><div><p class="eyebrow">Percepción</p><h2>Sentimiento</h2></div></header><div id="sentiment-chart" class="bar-chart"></div></article><article class="chart-card chart-wide"><header class="chart-header"><div><p class="eyebrow">Tendencia</p><h2>Actividad por fecha</h2></div></header><div id="timeline-chart" class="timeline-chart"></div></article></div></section>
+<section id="view-members" class="admin-view"><div class="section-toolbar"><div><h2>Miembros</h2><p class="muted">Padrón, consentimiento y estado.</p></div><button class="primary admin-only" data-open="member">Nuevo miembro</button></div><form id="member-filters" class="filter-bar"><input name="search" placeholder="ID o alias"><select name="estatus"><option value="">Todos los estados</option><option value="activo">Activo</option><option value="en_riesgo">En riesgo</option><option value="inactivo">Inactivo</option></select><select name="plataforma"><option value="">Todas las plataformas</option></select><select name="interes"><option value="">Todos los intereses</option></select><select name="sort"><option value="id_usuario">Ordenar por ID</option><option value="alias">Ordenar por alias</option><option value="fecha_ingreso">Ordenar por ingreso</option><option value="estatus">Ordenar por estado</option></select><select name="order"><option value="asc">Ascendente</option><option value="desc">Descendente</option></select><button>Filtrar</button></form><div class="table-card"><div class="table-scroll"><table><thead><tr><th>ID</th><th>Alias</th><th>Ingreso</th><th>Edad</th><th>Interés</th><th>Plataforma</th><th>Artista</th><th>Estado</th><th>Consentimiento</th><th>Acciones</th></tr></thead><tbody id="member-rows"></tbody></table></div><div id="member-pagination" class="pagination"></div></div></section>
+<section id="view-metrics" class="admin-view"><div class="section-toolbar"><div><h2>Métricas de miembros</h2><p class="muted">Actividad agregada desde PostgreSQL.</p></div></div><form id="metric-filters" class="filter-bar"><input name="search" placeholder="ID o alias"><select name="actividad"><option value="">Toda actividad</option><option value="alta">Alta</option><option value="media">Media</option><option value="baja">Baja</option></select><input name="desde" type="date" aria-label="Desde"><input name="hasta" type="date" aria-label="Hasta"><select name="sort"><option value="id_usuario">Ordenar por ID</option><option value="mensajes_30d">Ordenar por mensajes</option><option value="reacciones_30d">Ordenar por reacciones</option><option value="ultima_actividad">Ordenar por fecha</option></select><select name="order"><option value="asc">Ascendente</option><option value="desc">Descendente</option></select><button>Filtrar</button></form><div class="table-card"><div class="table-scroll"><table><thead><tr><th>ID</th><th>Alias</th><th>Mensajes</th><th>Reacciones</th><th>Eventos</th><th>Comisiones</th><th>Sentimiento</th><th>Última actividad</th><th>Acciones</th></tr></thead><tbody id="metric-rows"></tbody></table></div><div id="metric-pagination" class="pagination"></div></div></section>
+<section id="view-interactions" class="admin-view"><div class="section-toolbar"><div><h2>Interacciones</h2><p class="muted">Historial MongoDB y eventos en vivo.</p></div><button class="primary admin-only" data-open="interaction">Nueva interacción</button></div><form id="interaction-filters" class="filter-bar"><input name="search" placeholder="ID de interacción o usuario"><select name="tipo"><option value="">Todos los tipos</option><option>mensaje</option><option>comentario</option><option>reaccion</option><option>respuesta_encuesta</option><option>rsvp_evento</option></select><input name="canal" placeholder="Plataforma"><select name="sentimiento"><option value="">Todo sentimiento</option><option value="positivo">Positivo</option><option value="neutral">Neutral</option><option value="negativo">Negativo</option></select><select name="sort"><option value="timestamp">Ordenar por fecha</option><option value="id_interaccion">Ordenar por ID</option><option value="sentimiento">Ordenar por sentimiento</option><option value="reacciones_recibidas">Ordenar por reacciones</option></select><select name="order"><option value="desc">Descendente</option><option value="asc">Ascendente</option></select><button>Filtrar</button></form><div class="table-card"><div class="table-scroll"><table><thead><tr><th>ID</th><th>Usuario</th><th>Tipo</th><th>Plataforma</th><th>Fecha</th><th>Tema</th><th>Sentimiento</th><th>Reacciones</th><th>Etiquetas</th><th>Acciones</th></tr></thead><tbody id="interaction-rows"></tbody></table></div><div id="interaction-pagination" class="pagination"></div></div></section></main>
+<dialog id="detail-dialog"><div class="detail-modal"><header><h2>Detalle del registro</h2><button type="button" class="icon-button" data-close>×</button></header><pre id="detail-content"></pre><footer><button type="button" class="button-secondary" data-close>Cerrar</button></footer></div></dialog>
+<dialog id="member-dialog"><form id="member-form" class="modal-form"><header><h2>Miembro</h2><button type="button" class="icon-button" data-close>×</button></header><input name="id_usuario" required pattern="U[0-9]{6}" placeholder="U000001"><input name="alias" required maxlength="100" placeholder="Alias"><input name="fecha_ingreso" type="date" required><select name="rango_edad" required><option value="">Rango de edad</option><option>18-24</option><option>25-31</option><option>32-38</option><option>39+</option></select><input name="especie_fursona" required maxlength="50" placeholder="Especie fursona"><select name="interes" required></select><select name="plataforma_principal" required></select><select name="estatus" required><option value="activo">Activo</option><option value="en_riesgo">En riesgo</option><option value="inactivo">Inactivo</option></select><label><input name="es_artista" type="checkbox"> Es artista</label><label><input name="consentimiento_datos" type="checkbox"> Consentimiento de datos</label><p class="field-error"></p><footer><button type="button" class="button-secondary" data-close>Cancelar</button><button class="primary">Guardar</button></footer></form></dialog>
+<dialog id="metric-dialog"><form id="metric-form" class="modal-form"><header><h2>Editar métricas</h2><button type="button" class="icon-button" data-close>×</button></header><input name="id_usuario" readonly><input name="mensajes_30d" type="number" min="0" step="1" required placeholder="Mensajes 30d"><input name="reacciones_30d" type="number" min="0" step="1" required placeholder="Reacciones 30d"><input name="eventos_asistidos" type="number" min="0" step="1" required placeholder="Eventos"><input name="comisiones_compradas" type="number" min="0" step="1" required placeholder="Comisiones"><input name="sentimiento_promedio" type="number" min="-1" max="1" step="0.0001" required placeholder="Sentimiento"><input name="ultima_actividad" type="date" required><p class="field-error"></p><footer><button type="button" class="button-secondary" data-close>Cancelar</button><button class="primary">Guardar</button></footer></form></dialog>
+<dialog id="interaction-dialog"><form id="interaction-form" class="modal-form"><header><h2>Interacción</h2><button type="button" class="icon-button" data-close>×</button></header><input name="id_interaccion" required pattern="I[0-9]{7}" placeholder="I0000001"><input name="id_usuario" required pattern="U[0-9]{6}" placeholder="U000001"><input name="timestamp" type="datetime-local" required><input name="canal" required maxlength="50" placeholder="Plataforma/canal"><select name="tipo" required><option>mensaje</option><option>comentario</option><option>reaccion</option><option>respuesta_encuesta</option><option>rsvp_evento</option></select><textarea name="texto" maxlength="2000" placeholder="Texto"></textarea><select name="tema" required><option>arte_comisiones</option><option>reglas_moderacion</option><option>eventos_convenciones</option><option>videojuegos</option><option>memes_humor</option><option>fursuits</option><option>seguridad_privacidad</option><option>musica</option></select><input name="sentimiento" type="number" min="-1" max="1" step="0.01" required placeholder="Sentimiento"><select name="dispositivo" required><option>Web</option><option>Android</option><option>iOS</option><option>Escritorio</option></select><input name="reacciones_recibidas" type="number" min="0" step="1" required value="0"><input name="etiquetas" placeholder="Etiquetas separadas por coma"><p class="field-error"></p><footer><button type="button" class="button-secondary" data-close>Cancelar</button><button class="primary">Guardar</button></footer></form></dialog>
+</body></html>

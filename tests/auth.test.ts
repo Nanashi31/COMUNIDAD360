@@ -110,7 +110,7 @@ async function start(store: AuthStore): Promise<string> {
 
 describe("autenticacion COMMUNITY 360", () => {
   it("acepta contrasenas de 14 caracteres y rechaza las mas cortas", async () => {
-    const password = "lizandr0_reye$";
+    const password = "prueba-local-no-produccion-2026!";
     const passwordHash = await hashPassword(password);
 
     await expect(verifyPassword(password, passwordHash)).resolves.toBe(true);

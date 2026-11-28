@@ -16,6 +16,8 @@
     "auth:migrate": "node dist/auth/migrate.js",
     "preauth:create-user": "npm run build",
     "auth:create-user": "node dist/auth/create-user.js",
+    "preauth:upsert-user": "npm run build",
+    "auth:upsert-user": "node dist/auth/upsert-user.js",
     "start": "node dist/server.js",
     "preapi:test-server": "npm run build",
     "api:test-server": "node scripts/postman-test-server.mjs",

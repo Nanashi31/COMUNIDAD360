@@ -34,6 +34,9 @@ interface LoginBody {
   password: string;
 }
 
+const INSTITUTIONAL_EMAIL_DOMAIN = "@utmetropolitana.edu.mx";
+const COPIED_PASSWORD_BOUNDARY_CHARS = /^[\u00a0\u202f\ufeff]+|[\u00a0\u202f\ufeff]+$/gu;
+
 const SECURITY_HEADERS = {
   "Content-Security-Policy":
     "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
@@ -88,10 +91,14 @@ function loginBody(value: unknown): LoginBody | null {
   if (typeof candidate.username !== "string" || typeof candidate.password !== "string") {
     return null;
   }
-  const username = candidate.username.trim().toLowerCase();
+  const identifier = candidate.username.trim().toLowerCase();
+  const username = identifier.endsWith(INSTITUTIONAL_EMAIL_DOMAIN)
+    ? identifier.slice(0, -INSTITUTIONAL_EMAIL_DOMAIN.length)
+    : identifier;
+  const password = candidate.password.replace(COPIED_PASSWORD_BOUNDARY_CHARS, "");
   if (!/^[a-z0-9._-]{3,100}$/.test(username)) return null;
-  if (candidate.password.length === 0 || candidate.password.length > 256) return null;
-  return { username, password: candidate.password };
+  if (password.length === 0 || password.length > 256) return null;
+  return { username, password };
 }
 
 function requestIp(request: IncomingMessage): string {

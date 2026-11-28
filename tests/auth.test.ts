@@ -204,4 +204,31 @@ describe("autenticacion COMMUNITY 360", () => {
     });
     expect(expiredSession.status).toBe(401);
   });
+
+  it("acepta el correo institucional y descarta espacios invisibles copiados", async () => {
+    const store = new MemoryAuthStore();
+    const password = "frase-docente-segura-de-prueba-2026";
+    store.account = {
+      id: "2",
+      username: "docente.prueba",
+      passwordHash: await hashPassword(password),
+      role: "administrador",
+      active: true,
+    };
+    const baseUrl = await start(store);
+
+    const login = await fetch(`${baseUrl}/api/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        username: "  DOCENTE.PRUEBA@utmetropolitana.edu.mx\u00a0",
+        password: `\u00a0${password}\u00a0`,
+      }),
+    });
+
+    expect(login.status).toBe(200);
+    await expect(login.json()).resolves.toEqual({
+      user: { username: "docente.prueba", role: "administrador" },
+    });
+  });
 });

@@ -10,6 +10,7 @@ servers:
   - url: http://localhost:3000
     description: Desarrollo local
 tags:
+  - name: Autenticacion
   - name: Interacciones
   - name: Miembros
   - name: Metricas
@@ -18,6 +19,39 @@ tags:
 security:
   - cookieAuth: []
 paths:
+  /api/auth/login:
+    post:
+      tags: [Autenticacion]
+      summary: Iniciar sesion
+      operationId: iniciarSesion
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Sesion creada correctamente.
+          headers:
+            Set-Cookie:
+              description: Cookie HttpOnly que identifica la sesion.
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LoginResponse' }
+        '400': { $ref: '#/components/responses/SolicitudInvalida' }
+        '401':
+          description: Credenciales invalidas.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: Demasiados intentos de inicio de sesion.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
   /api/interacciones:
     get:
       tags: [Interacciones]
@@ -392,6 +426,33 @@ components:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
   schemas:
+    LoginRequest:
+      type: object
+      additionalProperties: false
+      required: [username, password]
+      properties:
+        username:
+          type: string
+          minLength: 3
+          maxLength: 125
+          description: Nombre de usuario o correo del dominio utmetropolitana.edu.mx.
+        password:
+          type: string
+          minLength: 1
+          maxLength: 256
+          format: password
+    LoginResponse:
+      type: object
+      additionalProperties: false
+      required: [user]
+      properties:
+        user:
+          type: object
+          additionalProperties: false
+          required: [username, role]
+          properties:
+            username: { type: string }
+            role: { type: string, enum: [administrador, analista] }
     TipoInteraccion:
       type: string
       enum: [mensaje, comentario, reaccion, respuesta_encuesta, rsvp_evento]

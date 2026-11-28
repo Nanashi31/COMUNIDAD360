@@ -78,7 +78,7 @@ Rutas implementadas:
 
 - `GET /login`: pantalla pública de inicio de sesión.
 - `GET /dashboard`: ruta privada; redirige al login sin una sesión válida.
-- `POST /api/auth/login`: valida credenciales en PostgreSQL y crea la sesión.
+- `POST /api/auth/login`: acepta el usuario o correo institucional, valida las credenciales en PostgreSQL y crea la sesión.
 - `GET /api/auth/session`: endpoint REST privado para consultar la sesión actual.
 - `POST /api/auth/logout`: revoca la sesión en PostgreSQL y elimina la cookie.
 - `GET /api/dashboard/resumen`: endpoint REST privado con indicadores obtenidos de las tablas de la fase 2.

@@ -19,8 +19,8 @@ function scrypt(password: string, salt: Buffer, keyLength: number): Promise<Buff
 }
 
 export function validateNewPassword(password: string): void {
-  if (password.length < 16) {
-    throw new Error("La contrasena debe contener al menos 16 caracteres");
+  if (password.length < 14) {
+    throw new Error("La contrasena debe contener al menos 14 caracteres");
   }
   if (password.length > 256) {
     throw new Error("La contrasena no puede exceder 256 caracteres");

@@ -109,6 +109,16 @@ async function start(store: AuthStore): Promise<string> {
 }
 
 describe("autenticacion COMMUNITY 360", () => {
+  it("acepta contrasenas de 14 caracteres y rechaza las mas cortas", async () => {
+    const password = "lizandr0_reye$";
+    const passwordHash = await hashPassword(password);
+
+    await expect(verifyPassword(password, passwordHash)).resolves.toBe(true);
+    await expect(hashPassword("1234567890123")).rejects.toThrow(
+      "La contrasena debe contener al menos 14 caracteres",
+    );
+  });
+
   it("genera un hash scrypt con sal aleatoria y verifica sin guardar texto plano", async () => {
     const password = "frase-segura-de-prueba-2026";
     const first = await hashPassword(password);

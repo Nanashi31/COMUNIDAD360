@@ -50,7 +50,7 @@ El SQL auditable está en `docs/fase3_autenticacion.sql`.
 
 ### 3. Crear la cuenta inicial
 
-Agrega temporalmente a `.env` una contraseña única de 16 caracteres o más:
+Agrega temporalmente a `.env` una contraseña única de 14 caracteres o más:
 
 ```dotenv
 AUTH_INITIAL_USERNAME=admin

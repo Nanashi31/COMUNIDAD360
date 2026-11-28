@@ -35,7 +35,6 @@ interface LoginBody {
 }
 
 const INSTITUTIONAL_EMAIL_DOMAIN = "@utmetropolitana.edu.mx";
-const COPIED_PASSWORD_BOUNDARY_CHARS = /^[\u00a0\u202f\ufeff]+|[\u00a0\u202f\ufeff]+$/gu;
 
 const SECURITY_HEADERS = {
   "Content-Security-Policy":
@@ -95,7 +94,7 @@ function loginBody(value: unknown): LoginBody | null {
   const username = identifier.endsWith(INSTITUTIONAL_EMAIL_DOMAIN)
     ? identifier.slice(0, -INSTITUTIONAL_EMAIL_DOMAIN.length)
     : identifier;
-  const password = candidate.password.replace(COPIED_PASSWORD_BOUNDARY_CHARS, "");
+  const password = candidate.password.trim();
   if (!/^[a-z0-9._-]{3,100}$/.test(username)) return null;
   if (password.length === 0 || password.length > 256) return null;
   return { username, password };

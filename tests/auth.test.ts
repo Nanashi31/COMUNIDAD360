@@ -205,7 +205,7 @@ describe("autenticacion COMMUNITY 360", () => {
     expect(expiredSession.status).toBe(401);
   });
 
-  it("acepta el correo institucional y descarta espacios invisibles copiados", async () => {
+  it("acepta el correo institucional y descarta espacios copiados en los bordes", async () => {
     const store = new MemoryAuthStore();
     const password = "frase-docente-segura-de-prueba-2026";
     store.account = {
@@ -222,7 +222,7 @@ describe("autenticacion COMMUNITY 360", () => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         username: "  DOCENTE.PRUEBA@utmetropolitana.edu.mx\u00a0",
-        password: `\u00a0${password}\u00a0`,
+        password: ` \u00a0${password}\u00a0 `,
       }),
     });
 

@@ -17,7 +17,7 @@ form.addEventListener("submit", async (event) => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         username: data.get("username"),
-        password: data.get("password"),
+        password: String(data.get("password") ?? "").trim(),
       }),
     });
     const body = await response.json();

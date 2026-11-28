@@ -441,6 +441,7 @@ components:
           minLength: 1
           maxLength: 256
           format: password
+          description: Los espacios accidentales al inicio o al final se descartan antes de validar.
     LoginResponse:
       type: object
       additionalProperties: false
